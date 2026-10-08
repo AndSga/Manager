@@ -1,0 +1,83 @@
+openapi: 3.0.3
+info:
+  title: Manager Live Web App
+  version: 1.0.0
+
+paths:
+  /api/v1/registration:
+    post:
+      summary: Invia il nome del giocatore
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrationRequest"
+      responses:
+        '303': 
+          description: Giocatore registrato
+          headers:
+            Location:
+              description: URL pagina dashboard giocatore
+              schema:
+                type: string
+                example: "/dashboard"
+        '400':
+          description: Dati non validi
+
+  /api/v1/dashboard:
+    get:
+      summary: Aprire pagine con informazioni
+      responses:
+        '200':
+          description: Dati della dashboard recuperati con sucesso
+          content:
+            text/html:
+              schema:
+                type: string
+                example: "<html><header>...</header></html>"
+        '404':
+          description: Pagina non trovata
+        '401':
+          description: Giocatore non autenticato o non selezionato
+          headers:
+            Location:
+              description: Redirect verso la pagina di registrazione
+              schema:
+                type: string
+                example: "/"
+
+  /api/v1/CompaniesDashboard:
+    get:
+      summary: Aprire pagine con informazioni sulle aziende
+      responses:
+        '200':
+          description: Dati della dashboard recuperati con sucesso
+          content:
+            text/html:
+              schema:
+                type: string
+                example: "<html><header>...</header></html>"
+        '404':
+          description: Pagina non trovata
+        '401':
+          description: Giocatore non autenticato o non selezionato
+          headers:
+            Location:
+              description: Redirect verso la pagina di registrazione
+              schema:
+                type: string
+                example: "/"
+
+components:
+  schemas:
+    RegistrationRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 30
+          example: "MarioRossi"
