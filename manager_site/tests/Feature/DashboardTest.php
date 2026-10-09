@@ -138,7 +138,7 @@ test('holding card displays "You are not a partner in any holding" and is disabl
     $response->assertSee('onclick="event.preventDefault(); return false;"', false);
 });
 
-test('holding card contains only names of holdings and opens list modal when player is partner', function () {
+test('holding card contains only names of holdings and links directly to holdings page when player is partner', function () {
     $player = Player::create([
         'name' => 'PartnerPlayerTwo',
         'capital' => 2000000,
@@ -155,10 +155,10 @@ test('holding card contains only names of holdings and opens list modal when pla
     $response->assertSee('Apex Ventures Holding');
     $response->assertDontSee('You are not a partner in any holding');
 
-    // Card is enabled and clickable to open list of holdings
+    // Card is enabled and links directly to holdings page without modal
     $response->assertDontSee('id="card-holding" class="nav-block-card card-disabled"', false);
     $response->assertSee('id="card-holding" class="nav-block-card"', false);
-    $response->assertSee('openHoldingsModal');
-    $response->assertSee('id="holdings-modal"', false);
-    $response->assertSee('Lista delle holding di cui sei partner');
+    $response->assertSee('href="/api/v1/'.$player->id.'/holdings"', false);
+    $response->assertDontSee('openHoldingsModal');
+    $response->assertDontSee('id="holdings-modal"', false);
 });

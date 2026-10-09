@@ -122,3 +122,59 @@ Implements the page to view the list of the holdings of which the player is a pa
   * each card is structured in this way:
     * the first element, a little bigger than others, the capital, followed by partners name, total shares owned by the holding and total nova tokens owned by the holding.
   * by clicking in each card it opens a page where the player can see every detail of the holding
+
+## Holding page
+
+**Goal:**
+
+Implements the page to view the detail of the holding. Follow the instruction on "specs/openAPI.yaml" and REQ-F03 on "specs/Requirements.md". The path is GET /api/v1/{player_id}/holdings/{holding_id}.
+
+**Instructions:**
+
+* Create the HoldingController:
+  * fetch the active player.
+  * the controller must extract every information about the selected holding.
+* Create a view holdings.show:
+  * the view is like the one of the portfolio. Create three or more cards:
+    * the forst one with the capital
+    * the second with the last ten movements, you can see three movements and scrolling you can see the last ten
+    * the third with the shares owned, set like a table: first field company, second shares for that company, third value of one share, last the growth percentage
+    * eventually more cards which contains the informations about the owned companies. One for each, If no companies are owned, these card must be invisible. By clicking the card, the player can go to the company page.
+
+## News page
+
+**Goal:**
+
+Implements the page to view the list of the news. Follow the instruction on "specs/openAPI.yaml" and REQ-F03 on "specs/Requirements.md". The path is GET /api/v1/events.
+
+**Instructions:**
+
+* Create the NewsController:
+  * fetch the active player
+  * extract the news from the events table. If not created use something like a mockup, do not create the table yet
+  * the page must be updated in real time when a new event is stored in the database.
+* Create the view news:
+  * each news must be a card. Each card is divided in two sections: title and description.
+  * when arrive a new event, is shown as first
+  * structure the page like last arrived, first shown.
+
+## Ranking page
+
+**Goal:**
+
+Implements the ranking page where the player can see the situation of other players. Follow the instruction on "specs/openAPI.yaml" and REQ-F03 on "specs/Requirements.md". The path is GET /api/v1/ranking.
+
+**Instructions:**
+
+* Create the RankingController:
+  * fetch the active player
+  * the controller have to pick up from the database each player name, capital and total shares owned
+  * must calculate the ranking on the capital
+  * the page must be updated every turn.
+* Create the ranking view:
+  * a list of cards
+  * each card shows is like a table:
+    * first field the position
+    * secondo field the player name (first and second must be a little bigger than others)
+    * third field the total capital
+    * fourth field the total shares owned

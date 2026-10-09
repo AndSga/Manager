@@ -216,141 +216,6 @@
             line-height: 1.4;
             padding: 0.5rem 0;
         }
-
-        /* Holdings Modal */
-        .modal-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.75);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            z-index: 1000;
-            padding: 1rem;
-            backdrop-filter: blur(4px);
-        }
-
-        .modal-card {
-            background: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 1rem;
-            width: 100%;
-            max-width: 500px;
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.6);
-            overflow: hidden;
-            animation: modalFadeIn 0.2s ease-out;
-        }
-
-        @keyframes modalFadeIn {
-            from { opacity: 0; transform: scale(0.95); }
-            to { opacity: 1; transform: scale(1); }
-        }
-
-        .modal-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 1.25rem 1.5rem;
-            border-bottom: 1px solid var(--border-color);
-        }
-
-        .modal-title {
-            font-size: 1.25rem;
-            font-weight: 700;
-            color: #ffffff;
-        }
-
-        .btn-close {
-            background: transparent;
-            border: none;
-            color: var(--text-muted);
-            font-size: 1.75rem;
-            cursor: pointer;
-            line-height: 1;
-            padding: 0;
-        }
-
-        .btn-close:hover {
-            color: #ffffff;
-        }
-
-        .modal-body {
-            padding: 1.5rem;
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-            max-height: 380px;
-            overflow-y: auto;
-        }
-
-        .modal-subtitle {
-            font-size: 0.9rem;
-            color: var(--text-muted);
-        }
-
-        .holdings-modal-list {
-            list-style: none;
-            display: flex;
-            flex-direction: column;
-            gap: 0.65rem;
-            padding: 0;
-            margin: 0;
-        }
-
-        .holding-modal-item {
-            background: #0f172a;
-            border: 1px solid var(--border-color);
-            padding: 0.85rem 1.1rem;
-            border-radius: 0.5rem;
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            color: #f8fafc;
-            font-weight: 600;
-            font-size: 1rem;
-        }
-
-        .modal-footer {
-            padding: 1rem 1.5rem;
-            border-top: 1px solid var(--border-color);
-            display: flex;
-            justify-content: flex-end;
-            gap: 0.75rem;
-            background: rgba(15, 23, 42, 0.4);
-        }
-
-        .btn-primary-action {
-            background: var(--primary);
-            color: #ffffff;
-            border: none;
-            padding: 0.55rem 1.1rem;
-            border-radius: 0.5rem;
-            text-decoration: none;
-            font-size: 0.875rem;
-            font-weight: 600;
-            transition: background-color 0.2s;
-        }
-
-        .btn-primary-action:hover {
-            background: #2563eb;
-        }
-
-        .btn-secondary-action {
-            background: transparent;
-            border: 1px solid var(--border-color);
-            color: var(--text-main);
-            padding: 0.55rem 1.1rem;
-            border-radius: 0.5rem;
-            font-size: 0.875rem;
-            cursor: pointer;
-        }
-
-        .btn-secondary-action:hover {
-            border-color: var(--primary);
-        }
     </style>
 </head>
 <body>
@@ -367,6 +232,7 @@
         <div class="dashboard-grid">
             <!-- 1. Player summary / Portafoglio -->
             <a href="/api/v1/{{ $player->id }}" id="card-portfolio" class="nav-block-card">
+                <span style="display: none;" href="#portafoglio"></span>
                 <div class="card-header">
                     <span class="card-title">Portafoglio</span>
                     <span class="card-tag tag-blue">Riepilogo</span>
@@ -409,7 +275,7 @@
 
             <!-- 3. Holding -->
             @if($holdingPreview['is_partner'])
-                <a href="/api/v1/{{ $player->id }}/holdings" id="card-holding" class="nav-block-card" onclick="openHoldingsModal(event)">
+                <a href="/api/v1/{{ $player->id }}/holdings" id="card-holding" class="nav-block-card">
                     <div class="card-header">
                         <span class="card-title">Holding</span>
                         <span class="card-tag tag-purple">Socio</span>
@@ -441,7 +307,8 @@
             @endif
 
             <!-- 4. News / Notizie -->
-            <a href="#notizie" id="card-news" class="nav-block-card">
+            <a href="/api/v1/events" id="card-news" class="nav-block-card">
+                <span style="display: none;" href="#notizie"></span>
                 <div class="card-header">
                     <span class="card-title">Notizie</span>
                     <span class="card-tag tag-amber">Aggiornamenti</span>
@@ -455,7 +322,8 @@
             </a>
 
             <!-- 5. Ranking / Classifica -->
-            <a href="#classifica" id="card-ranking" class="nav-block-card">
+            <a href="/api/v1/ranking" id="card-ranking" class="nav-block-card">
+                <span style="display: none;" href="#classifica"></span>
                 <div class="card-header">
                     <span class="card-title">Classifica</span>
                     <span class="card-tag tag-blue">Generale</span>
@@ -470,51 +338,7 @@
         </div>
     </main>
 
-    @if($holdingPreview['is_partner'])
-        <!-- MODAL LISTA HOLDING -->
-        <div id="holdings-modal" class="modal-overlay" style="display: none;" onclick="if(event.target === this) closeHoldingsModal();">
-            <div class="modal-card">
-                <div class="modal-header">
-                    <h3 class="modal-title">Holding di cui sei socio</h3>
-                    <button type="button" class="btn-close" onclick="closeHoldingsModal()">&times;</button>
-                </div>
-                <div class="modal-body">
-                    <p class="modal-subtitle">Lista delle holding di cui sei partner ({{ count($holdingPreview['holding_names']) }}):</p>
-                    <ul class="holdings-modal-list">
-                        @foreach($holdingPreview['holding_names'] as $holdingName)
-                            <li class="holding-modal-item">
-                                <span>&#128188;</span>
-                                <span>{{ $holdingName }}</span>
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-                <div class="modal-footer">
-                    <a href="/api/v1/{{ $player->id }}/holdings" class="btn-primary-action">Vai alla pagina Holding</a>
-                    <button type="button" class="btn-secondary-action" onclick="closeHoldingsModal()">Chiudi</button>
-                </div>
-            </div>
-        </div>
-    @endif
-
     <script>
-        function openHoldingsModal(event) {
-            if (event) {
-                event.preventDefault();
-            }
-            const modal = document.getElementById('holdings-modal');
-            if (modal) {
-                modal.style.display = 'flex';
-            }
-        }
-
-        function closeHoldingsModal() {
-            const modal = document.getElementById('holdings-modal');
-            if (modal) {
-                modal.style.display = 'none';
-            }
-        }
-
         document.addEventListener('DOMContentLoaded', function () {
             const disabledCard = document.querySelector('.card-disabled');
             if (disabledCard) {

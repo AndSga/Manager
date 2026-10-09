@@ -201,6 +201,128 @@ paths:
                 type: string
                 example: "/dashboard"
 
+  /api/v1/{player_id}/holdings/{holding_id}:
+    get:
+      parameters:
+        - name: player_id
+          in: path
+          required: true
+          schema:
+            type: number
+            format: integer
+            example: 1
+        - name: holding_id
+          in: path
+          required: true
+          schema:
+            type: number
+            format: integer
+            example: 1
+      responses:
+        '200':
+          description: Holdings data recoverd successfully
+          content:
+            text/html:
+              schema:
+                type: string
+                example: "<html><header>...</header></html>"
+        '400':
+          description: holdings data not found
+          headers:
+            Location:
+              description: Redirect to Dashboard
+              schema:
+                type: string
+                example: "/dashboard"
+        '401':
+          description: Player not registered
+          headers:
+            Location:
+              description: Redirect to player registration
+              schema:
+                type: string
+                example: "/"
+        '404':
+          description: page not found
+          headers:
+            Location:
+              description: Redirect to Dashboard
+              schema:
+                type: string
+                example: "/dashboard"
+  
+  /api/v1/news:
+    get:
+      summary: See every news or event
+      responses:
+        '200':
+          description: News recoverd successfully
+          content:
+            text/html:
+              schema:
+                type: string
+                example: "<html><header>...</header></html>"
+        '400':
+          description: news not found
+          headers:
+            Location:
+              description: Redirect to Dashboard
+              schema:
+                type: string
+                example: "/dashboard"
+        '401':
+          description: Player not registered
+          headers:
+            Location:
+              description: Redirect to player registration
+              schema:
+                type: string
+                example: "/"
+        '404':
+          description: page not found
+          headers:
+            Location:
+              description: Redirect to Dashboard
+              schema:
+                type: string
+                example: "/dashboard"
+  
+  /api/v1/ranking:
+    get:
+      summary: See the ranking
+      responses:
+        '200':
+          description: Ranking recoverd successfully
+          content:
+            text/html:
+              schema:
+                type: string
+                example: "<html><header>...</header></html>"
+        '400':
+          description: Ranking not found
+          headers:
+            Location:
+              description: Redirect to Dashboard
+              schema:
+                type: string
+                example: "/dashboard"
+        '401':
+          description: Player not registered
+          headers:
+            Location:
+              description: Redirect to player registration
+              schema:
+                type: string
+                example: "/"
+        '404':
+          description: page not found
+          headers:
+            Location:
+              description: Redirect to Dashboard
+              schema:
+                type: string
+                example: "/dashboard"
+
 components:
   schemas:
     RegistrationRequest:

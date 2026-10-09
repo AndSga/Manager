@@ -60,50 +60,7 @@ class HoldingsController extends Controller
      */
     public function show(Request $request, mixed $player_id, mixed $holding): View|Response
     {
-        $activePlayer = $this->resolveActivePlayer($request);
-
-        if (! $activePlayer instanceof Player) {
-            return response('Player not registered', 401, [
-                'Location' => '/',
-            ]);
-        }
-
-        if (! is_numeric($player_id) || (int) $player_id <= 0 || (string) (int) $player_id !== (string) $player_id) {
-            return response('Holdings data not found', 400, [
-                'Location' => '/dashboard',
-            ]);
-        }
-
-        $player = Player::find((int) $player_id);
-
-        if (! $player instanceof Player) {
-            return response('Page not found', 404, [
-                'Location' => '/dashboard',
-            ]);
-        }
-
-        $holdings = $player->getHoldingsDetails();
-        $selectedHolding = null;
-
-        foreach ($holdings as $h) {
-            if ((string) $h['id'] === (string) $holding || (string) $h['name'] === (string) $holding) {
-                $selectedHolding = $h;
-                break;
-            }
-        }
-
-        if (! $selectedHolding) {
-            return response('Holding not found', 404, [
-                'Location' => '/api/v1/'.$player->id.'/holdings',
-            ]);
-        }
-
-        return response()->view('holdings.show', [
-            'player' => $player,
-            'holding' => $selectedHolding,
-        ], 200, [
-            'Content-Type' => 'text/html',
-        ]);
+        return app(HoldingController::class)->show($request, $player_id, $holding);
     }
 
     /**
