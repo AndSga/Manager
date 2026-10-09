@@ -292,11 +292,12 @@ class CompaniSeeder extends Seeder
                 [
                     'name' => $data['name'],
                     'description' => $data['description'],
+                    'shares_value' => $data['share_price'],
                     'share_price' => $data['share_price'],
                     'price' => $data['share_price'],
                     'rent' => $data['rent'],
                     'risk' => $data['risk'],
-                    'inactivity_penalty' => $data['inactivity_penalty'],
+                    'inactive_penalty' => $data['inactivity_penalty'],
                     'total_shares' => 1000,
                     'shares_available' => 1000,
                     'player_owned_shares' => 0,

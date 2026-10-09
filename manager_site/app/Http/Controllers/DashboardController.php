@@ -59,10 +59,18 @@ class DashboardController extends Controller
             'growth_percentage' => $formattedGrowth,
         ];
 
-        // 3. Holding: if partner of holdings, show total shares owned and total capital
-        $isHoldingPartner = ($player->society_hold > 0);
+        // 3. Holding: only names of holdings, or not partner state
+        $holdingNames = $player->getHoldingNames();
+        $isHoldingPartner = count($holdingNames) > 0 || ($player->society_hold > 0);
+
+        if ($isHoldingPartner && empty($holdingNames)) {
+            $holdingNames = ['Holding '.$player->name];
+        }
+
         $holdingPreview = [
             'is_partner' => $isHoldingPartner,
+            'holding_names' => $holdingNames,
+            'holdings' => $holdingNames,
             'total_shares' => $isHoldingPartner ? (int) ($player->holding_shares ?? $player->shares_count) : 0,
             'total_capital' => $isHoldingPartner ? (int) ($player->holding_capital ?? $player->capital) : 0,
             'formatted_capital' => $isHoldingPartner

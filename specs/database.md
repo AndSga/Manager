@@ -1,0 +1,95 @@
+# Tables of manager_live SQL database
+
+## Table 1 - games
+
+**Description:** Game status and code to recover the game.
+
+**Attributes:**
+
+* id - integer, auto increment, pk
+* name - varchar, not null, max 30
+* status - (LOBBY, RUNNING, PAUSED, FINISHED)
+* current_turn - integer, not null, default 1
+* current_phase - (TURN_OPEN, RENTS, EVENTS, MARKET, OWNER_MANAGEMENT, MINIGAME, RESULTS, RANKING, TURN_CLOSE)
+* code - integer, not null, unique, length = 6
+* timestamps
+
+## Table 2 - players
+
+**Description:** Details on each player
+
+**Attributes:**
+
+* id - integer, auto increment, pk
+* game_id - FK table "games"
+* name - varchar, not null, max 30
+* capital - decimal(10, 2), not null, default 1250000
+* nova_tokens - integer, not null, default 0
+* current_phase - (TURN_OPEN, RENTS, EVENTS, MARKET, OWNER_MANAGEMENT, MINIGAME, RESULTS, RANKING, TURN_CLOSE)
+* code - integer, not null, unique, length = 6
+* timestamps
+
+## Table 3 - holdings
+
+**Description:** details on holding
+
+**Attributes:**
+
+* id - integer, auto increment, pk
+* game_id - FK table "games"
+* name - varchar, not null, max 30
+* capital - decimal(10, 2), not null, default 1250000
+* nova_tokens - integer, not null, default 0
+* current_phase - (TURN_OPEN, RENTS, EVENTS, MARKET, OWNER_MANAGEMENT, MINIGAME, RESULTS, RANKING, TURN_CLOSE)
+* code - integer, not null, unique, length = 6
+* timestamps
+
+## Table 4 - holding_members
+
+**Description:** details on holding and his members
+
+**Attributes:**
+
+* id - integer, auto increment, pk
+* player_id - FK table "players"
+* holding_id - FK table "holdings"
+* capital_supplied - decimal(10, 2), not null
+* own_percentage - decimal(3,2), not null
+* timestamps
+
+**Info:** (player_id, holding_id) unique
+
+## Table 5 - companies
+
+**Description:** details on companies
+
+**Attributes:**
+
+* id - pk
+* name - varchar, not null, max 30, min 3
+* ticker - varchar, not null, max 20, min 1
+* description - text, not null
+* total_shares - integer, not null, default 1000
+* shares_value - decimal(5,2), not null, default 100.00
+* rent - decimal(5,2), not null
+* inactive_penalty - decimal(3,2), not null, default 1.00
+* risk - integer, not null
+* owner_id - FK table "players" or "holdings"
+* timestamps
+
+**Info:** attribute owner_id must be polymorphic so can assume value of players or holdings
+
+## Table 6 - company_shares
+
+**Description:** details on shares of each company
+
+**Attributes:**
+
+* id - pk
+* player_id - FK table "players"
+* company_id - FK table "companies"
+* holder_type - (PLAYER, HOLDING)
+* quantity - integer, not null
+* timestamps
+
+**Info:** (player_id, company_id, holder_type) unique

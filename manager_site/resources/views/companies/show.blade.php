@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $company->name }} ({{ $company->ticker }}) - Dettaglio Azienda</title>
+    <title>{{ $company->name }} ({{ $company->ticker }}) - Scheda Azienda</title>
     <style>
         :root {
             --bg-color: #0f172a;
@@ -15,6 +15,7 @@
             --border-color: #334155;
             --accent-green: #10b981;
             --accent-amber: #f59e0b;
+            --accent-red: #ef4444;
         }
 
         * {
@@ -35,7 +36,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            max-width: 900px;
+            max-width: 850px;
             margin: 0 auto 1.5rem auto;
             border-bottom: 1px solid var(--border-color);
             padding-bottom: 1rem;
@@ -75,115 +76,219 @@
         }
 
         .container {
-            max-width: 900px;
+            max-width: 850px;
             margin: 0 auto;
             display: flex;
             flex-direction: column;
             gap: 1.5rem;
         }
 
-        .hero-card {
-            background: var(--card-bg);
-            border: 1px solid var(--border-color);
+        /* CARD 1: ID Card */
+        .id-card {
+            background: linear-gradient(145deg, #1e293b, #172033);
+            border: 2px solid var(--border-color);
             border-radius: 1rem;
-            padding: 2rem;
+            padding: 1.75rem;
             box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+            position: relative;
         }
 
-        .hero-top {
+        .id-card-header {
             display: flex;
             justify-content: space-between;
-            align-items: flex-start;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1.25rem;
+            margin-bottom: 1.5rem;
             flex-wrap: wrap;
             gap: 1rem;
-            margin-bottom: 1rem;
         }
 
-        .hero-title-group h1 {
-            font-size: 1.85rem;
-            color: #ffffff;
-            font-weight: 700;
+        .id-badge-title {
             display: flex;
             align-items: center;
             gap: 0.75rem;
         }
 
-        .ticker-badge {
+        .id-badge-title h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .ticker-pill {
             background: rgba(59, 130, 246, 0.2);
             color: #60a5fa;
             border: 1px solid rgba(59, 130, 246, 0.3);
             font-family: monospace;
-            padding: 0.25rem 0.6rem;
+            padding: 0.3rem 0.65rem;
             border-radius: 0.5rem;
             font-size: 0.9rem;
+            font-weight: 700;
         }
 
-        .description {
-            color: var(--text-muted);
-            font-size: 1rem;
-            line-height: 1.5;
-            max-width: 700px;
+        .id-stamp {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--accent-green);
+            color: var(--accent-green);
+            padding: 0.35rem 0.75rem;
+            border-radius: 0.375rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
         }
 
-        .price-highlight {
-            text-align: right;
+        .id-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.25rem;
         }
 
-        .price-label {
-            font-size: 0.8rem;
+        .id-field {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(51, 65, 85, 0.6);
+            border-radius: 0.65rem;
+            padding: 1rem;
+        }
+
+        .id-label {
+            font-size: 0.75rem;
             text-transform: uppercase;
             letter-spacing: 0.05em;
             color: var(--text-muted);
+            margin-bottom: 0.35rem;
         }
 
-        .price-value {
-            font-size: 2rem;
+        .id-value {
+            font-size: 1.25rem;
             font-weight: 700;
             color: #ffffff;
         }
 
-        .growth-pill {
+        .id-value-price {
+            color: #60a5fa;
+            font-size: 1.4rem;
+        }
+
+        .growth-badge {
             display: inline-block;
             background: rgba(16, 185, 129, 0.15);
             color: var(--accent-green);
-            padding: 0.2rem 0.6rem;
-            border-radius: 0.375rem;
+            padding: 0.15rem 0.45rem;
+            border-radius: 0.25rem;
+            font-size: 0.8rem;
             font-weight: 600;
-            font-size: 0.875rem;
+            margin-left: 0.4rem;
+        }
+
+        /* CARD 2 & CARD 3 */
+        .section-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 0.875rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 15px -2px rgba(0, 0, 0, 0.3);
+        }
+
+        .section-card-header {
+            margin-bottom: 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.75rem;
+        }
+
+        .section-card-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-card-subtitle {
+            font-size: 0.825rem;
+            color: var(--text-muted);
             margin-top: 0.25rem;
         }
 
-        .details-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 1rem;
+        /* Movements list */
+        .movements-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
         }
 
-        .detail-card {
-            background: var(--card-bg);
+        .movement-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.5);
             border: 1px solid var(--border-color);
-            border-radius: 0.75rem;
-            padding: 1.25rem;
+            border-radius: 0.5rem;
+            padding: 0.85rem 1rem;
+            font-size: 0.9rem;
         }
 
-        .detail-label {
-            font-size: 0.8rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: var(--text-muted);
-            margin-bottom: 0.4rem;
+        .movement-type {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
         }
 
-        .detail-value {
-            font-size: 1.35rem;
+        .type-sell {
+            color: #f87171;
+        }
+
+        .type-gain {
+            color: var(--accent-green);
+        }
+
+        .movement-shares {
             font-weight: 700;
             color: #ffffff;
         }
 
-        .detail-subtext {
-            font-size: 0.8rem;
+        .empty-placeholder {
+            text-align: center;
             color: var(--text-muted);
-            margin-top: 0.3rem;
+            padding: 1.5rem;
+            font-size: 0.9rem;
+            font-style: italic;
+        }
+
+        /* Growth percentages list */
+        .growth-history-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .growth-history-pill {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            padding: 0.65rem 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .growth-index {
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .growth-val {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--accent-green);
+        }
+
+        .growth-val.negative {
+            color: var(--accent-red);
         }
     </style>
 </head>
@@ -199,84 +304,133 @@
     </header>
 
     <main class="container">
-        <div class="hero-card">
-            <div class="hero-top">
-                <div class="hero-title-group">
-                    <h1>
-                        {{ $company->name }}
-                        <span class="ticker-badge">{{ $company->ticker }}</span>
-                    </h1>
-                    <p class="description">{{ $company->description }}</p>
+        <!-- 1. ID CARD: MAIN COMPANY INFO -->
+        <div class="id-card" id="company-id-card">
+            <div class="id-card-header">
+                <div class="id-badge-title">
+                    <h1 id="company-name">{{ $company->name }}</h1>
+                    <span class="ticker-pill" id="company-ticker">{{ $company->ticker }}</span>
                 </div>
-                <div class="price-highlight">
-                    <div class="price-label">Prezzo Azione</div>
-                    <div class="price-value">{{ $company->formatted_updated_share_price }}</div>
-                    <div>
-                        <span class="growth-pill">Crescita: {{ $company->formatted_growth_percentage }}</span>
+                <span class="id-stamp">Scheda Ufficiale</span>
+            </div>
+
+            @if($company->description)
+                <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.25rem; line-height: 1.5;">{{ $company->description }}</p>
+            @endif
+
+            <div class="id-grid">
+                <!-- Prezzo Azioni (updated with growth percentage) -->
+                <div class="id-field">
+                    <div class="id-label">Prezzo Azione (Shares Prize)</div>
+                    <div class="id-value id-value-price" id="company-share-price">
+                        {{ $company->formatted_updated_share_price }}
+                        <span class="growth-badge">{{ $company->formatted_growth_percentage }}</span>
+                    </div>
+                </div>
+
+                <!-- Azioni Disponibili -->
+                <div class="id-field">
+                    <div class="id-label">Azioni Disponibili (Available Shares)</div>
+                    <div class="id-value" id="company-available-shares">
+                        {{ number_format($company->available_shares, 0, ',', '.') }}
+                    </div>
+                </div>
+
+                <!-- Rischio -->
+                <div class="id-field">
+                    <div class="id-label">Rischio (0–100)</div>
+                    <div class="id-value" id="company-risk">
+                        {{ $company->risk }} / 100
+                    </div>
+                </div>
+
+                <!-- Rendita -->
+                <div class="id-field">
+                    <div class="id-label">Rendita per periodo (Rent)</div>
+                    <div class="id-value" id="company-rent">
+                        {{ $company->formatted_rent }}
+                    </div>
+                </div>
+
+                <!-- Penalità Inattività -->
+                <div class="id-field">
+                    <div class="id-label">Penalità Inattività (Inactive Penalty)</div>
+                    <div class="id-value" id="company-inactive-penalty">
+                        {{ number_format((float) $company->inactivity_penalty, 1, ',', '.') }}%
+                    </div>
+                </div>
+
+                <!-- Proprietario -->
+                <div class="id-field">
+                    <div class="id-label">Nome Proprietario (Owner Name)</div>
+                    <div class="id-value" id="company-owner-name">
+                        @if(!empty($company->owner_name) && $company->owner_name !== 'Nessuno')
+                            {{ $company->owner_name }}
+                        @else
+                            Nessuno <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: normal;">(Nessun controllore)</span>
+                        @endif
+                    </div>
+                </div>
+
+                <!-- Proprietà Speciali -->
+                <div class="id-field" style="grid-column: 1 / -1;">
+                    <div class="id-label">Proprietà Speciali (Special Properties)</div>
+                    <div class="id-value" style="font-size: 1rem; font-weight: normal; color: var(--text-main);" id="company-special-properties">
+                        @if(!empty($company->special_properties))
+                            {{ is_array($company->special_properties) ? json_encode($company->special_properties, JSON_UNESCAPED_UNICODE) : $company->special_properties }}
+                        @else
+                            Nessuna
+                        @endif
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="details-grid">
-            <div class="detail-card">
-                <div class="detail-label">Rendita per periodo</div>
-                <div class="detail-value">{{ $company->formatted_rent }}</div>
-                <div class="detail-subtext">Corrisposta al controllore</div>
+        <!-- 2. MOVEMENTS CARD: LAST FIVE MOVEMENTS (SYSTEM ONLY, NO PLAYER NAMES) -->
+        <div class="section-card" id="share-movements-card">
+            <div class="section-card-header">
+                <h2 class="section-card-title">Ultimi 5 Movimenti delle Azioni</h2>
+                <p class="section-card-subtitle">Operazioni di vendita o acquisizione quote da parte del Sistema</p>
             </div>
 
-            <div class="detail-card">
-                <div class="detail-label">Indice di Rischio</div>
-                <div class="detail-value">{{ $company->risk }} / 100</div>
-                <div class="detail-subtext">
-                    @if($company->risk < 25)
-                        Molto basso
-                    @elseif($company->risk < 40)
-                        Basso
-                    @elseif($company->risk < 60)
-                        Medio
-                    @elseif($company->risk < 80)
-                        Alto
-                    @else
-                        Molto alto
-                    @endif
-                </div>
+            <div class="movements-body">
+                @if(!empty($shareMovements) && count($shareMovements) > 0)
+                    <div class="movements-list">
+                        @foreach($shareMovements as $movement)
+                            <div class="movement-item">
+                                <span class="movement-type {{ (isset($movement['type']) && str_contains(strtolower($movement['type']), 'sell')) ? 'type-sell' : 'type-gain' }}">
+                                    {{ $movement['description'] ?? ($movement['type'] ?? 'Operazione Sistema') }}
+                                </span>
+                                <span class="movement-shares">
+                                    {{ $movement['shares'] ?? 0 }} azioni
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <p class="empty-placeholder">Nessun movimento recente registrato per il Sistema.</p>
+                @endif
+            </div>
+        </div>
+
+        <!-- 3. GROWTH PERCENTAGE CARD: LAST FIVE GROWTH PERCENTAGES -->
+        <div class="section-card" id="growth-percentage-card">
+            <div class="section-card-header">
+                <h2 class="section-card-title">Ultime 5 Percentuali di Crescita</h2>
+                <p class="section-card-subtitle">Andamento delle ultime 5 variazioni percentuali registrate</p>
             </div>
 
-            <div class="detail-card">
-                <div class="detail-label">Penalità Inattività</div>
-                <div class="detail-value">{{ number_format((float) $company->inactivity_penalty, 1, ',', '.') }}%</div>
-                <div class="detail-subtext">Riduzione valore per inattività</div>
-            </div>
-
-            <div class="detail-card">
-                <div class="detail-label">Azioni Totali</div>
-                <div class="detail-value">{{ number_format($company->total_shares, 0, ',', '.') }}</div>
-                <div class="detail-subtext">1.000 quote complessive</div>
-            </div>
-
-            <div class="detail-card">
-                <div class="detail-label">Azioni Disponibili (Sistema)</div>
-                <div class="detail-value">{{ number_format($company->available_shares, 0, ',', '.') }}</div>
-                <div class="detail-subtext">Acquistabili sul mercato</div>
-            </div>
-
-            <div class="detail-card">
-                <div class="detail-label">Tue Azioni Possedute</div>
-                <div class="detail-value">{{ $company->player_owned_shares ?? 0 }}</div>
-                <div class="detail-subtext">Quote nel tuo portafoglio</div>
-            </div>
-
-            <div class="detail-card">
-                <div class="detail-label">Controllo Societario</div>
-                <div class="detail-value" style="font-size: 1.1rem;">
-                    @if($company->owner_id)
-                        Controllata da #{{ $company->owner_id }}
-                    @else
-                        Nessun controllore
-                    @endif
-                </div>
-                <div class="detail-subtext">>50% per il controllo</div>
+            <div class="growth-history-grid">
+                @if(!empty($growthPercentages) && count($growthPercentages) > 0)
+                    @foreach($growthPercentages as $index => $pct)
+                        <div class="growth-history-pill">
+                            <span class="growth-index">#{{ $index + 1 }}</span>
+                            <span class="growth-val {{ str_starts_with($pct, '-') ? 'negative' : '' }}">{{ $pct }}</span>
+                        </div>
+                    @endforeach
+                @else
+                    <p class="empty-placeholder">Nessuna percentuale di crescita registrata (0%).</p>
+                @endif
             </div>
         </div>
     </main>

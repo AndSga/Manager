@@ -69,6 +69,138 @@ paths:
                 type: string
                 example: "/"
 
+  /api/v1/CompaniesDashboard/{company}:
+    get:
+      summary: See every detail on the selected Company
+      parameters:
+        - name: company
+          in: path
+          required: true
+          schema:
+            type: number
+            format: integer
+            example: 1
+      responses:
+        '200':
+          description: company data recoverd successfully
+          content:
+            text/html:
+              schema:
+                type: string
+                example: "<html><header>...</header></html>"
+        '400':
+          description: company data not found
+          headers:
+            Location:
+              description: Redirect to CompaniesDashboard
+              schema:
+                type: string
+                example: "/CompanyDashboard"
+        '401':
+          description: Player not registered
+          headers:
+            Location:
+              description: Redirect to player registration
+              schema:
+                type: string
+                example: "/"
+        '404':
+          description: page not found
+          headers:
+            Location:
+              description: Redirect to CompaniesDashboard
+              schema:
+                type: string
+                example: "/CompaniesDashboard"
+  
+  /api/v1/{player_id}:
+    get:
+      summary: See every detail on his portfolio
+      parameters:
+        - name: player_id
+          in: path
+          required: true
+          schema:
+            type: number
+            format: integer
+            example: 1
+      responses:
+        '200':
+          description: Portfolio data recoverd successfully
+          content:
+            text/html:
+              schema:
+                type: string
+                example: "<html><header>...</header></html>"
+        '400':
+          description: player data not found
+          headers:
+            Location:
+              description: Redirect to Dashboard
+              schema:
+                type: string
+                example: "/dashboard"
+        '401':
+          description: Player not registered
+          headers:
+            Location:
+              description: Redirect to player registration
+              schema:
+                type: string
+                example: "/"
+        '404':
+          description: page not found
+          headers:
+            Location:
+              description: Redirect to Dashboard
+              schema:
+                type: string
+                example: "/dashboard"
+
+  /api/v1/{player_id}/holdings:
+    get:
+      summary: See every detail on holdings of which he is a partiner
+      parameters:
+        - name: player_id
+          in: path
+          required: true
+          schema:
+            type: number
+            format: integer
+            example: 1
+      responses:
+        '200':
+          description: Holdings data recoverd successfully
+          content:
+            text/html:
+              schema:
+                type: string
+                example: "<html><header>...</header></html>"
+        '400':
+          description: holdings data not found
+          headers:
+            Location:
+              description: Redirect to Dashboard
+              schema:
+                type: string
+                example: "/dashboard"
+        '401':
+          description: Player not registered
+          headers:
+            Location:
+              description: Redirect to player registration
+              schema:
+                type: string
+                example: "/"
+        '404':
+          description: page not found
+          headers:
+            Location:
+              description: Redirect to Dashboard
+              schema:
+                type: string
+                example: "/dashboard"
+
 components:
   schemas:
     RegistrationRequest:

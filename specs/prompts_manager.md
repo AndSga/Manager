@@ -1,0 +1,124 @@
+# Prompts
+
+## Implementing Dashboard
+
+**Goal:**
+
+Implements the dashboard feature. Follow the description in "specs/openAPI.yaml", REQ-F02 in "specs/Requirements.md". Follow the contract in "specs/openAPI.yaml" via GET /api/v1/dashboard
+
+**Framework:** Laravel - directory manager\_sito
+
+**Instructions:**
+
+* Create the DashboardController:
+
+  * Fetch the active player
+  * Prepare the preview for the dashboard sections:
+
+    * Player summary: capital remaining, totale shares owned
+    * Market preview: top company with the highest share value and the gruth percentage.
+
+## Migrating companies
+
+**Goal:**
+
+Implements the migration and the seed for the companies. Follow the table in the section 3.1 of "specs/Manager\_Live\_Regolamento\_v2.0.md" with the schema and values for each company.
+
+**Instructions:**
+
+* Read the table in the section 3.1 of "specs/Manager\_Live\_Regolamento\_v2.0.md" containing 30 companies (Apple, Microsoft…) with every field yoou can see in that table.
+* Create companies migration with necessary fields and default value.
+* Create the CompaniSeeder that insert automatically each company with its corresponding values.
+* Register the seeder in DatabaseSeeder
+
+## Implements Companies dashboard
+
+**Goal:**
+
+Implements the dashboard to see every company. Follow the descriprion in "specs/openAPI.yaml" via GET /api/v1/CompaniesDashboard.
+
+**Framework:** Laravel - directory manager\_sito
+
+**Instructions:**
+
+* Create the CompaniesController:
+
+  * Fetch the active player
+  * Prepare a table where the player can see the essential information about each company in the database:
+
+    * name, ticker, shares prize (updated with the grouth percentage, set to 0% at the beginning), available shares.
+  * By clicking the row the user can go to the company page and see everything about the company:
+
+## Company page
+
+**Goal:**
+
+Implements the company page where players can see every information about the company selected. Follow the instruction in "specs/openAPI.yaml".
+
+**Framework:** Laravel - directory manager\_sito
+
+**Instruction:**
+
+* Create CompanyController:
+
+  * Fetch the active player
+  * Prepare a card (like an ID card) where the player can see the main info about the company:
+
+    * name, ticker, shares prize (updated with the grouth percentage, set to 0% at the beginning), available shares, risk, rent, inactive penalty, owner name, special properties. These informations are stored in the companies table.
+  * Under the card there is another card whith the last five movements of the shares: only if the system sell or gain shares, not the name of the player who make the movement.
+  * Under the movement card there is another card with the last five growth percentage.
+
+## Portfolio page
+
+**Goal:**
+
+Implements the portfolio page where a player can see every info on him. Follow the instruction on "specs/openAPI.yaml" and REQ-F03 of "specs/Requirements.md". The path is GET /api/v1/{player_id}.
+
+**Framework:** Laravel - directory manager_site
+
+**Instructions:**
+
+* Create PlayerController:
+  * fetch the active player
+  * the controller have to take every information about the player in the database and pass to the view.
+  * information are:
+    * capital, last movements, shares owned for each company with the relative current growth percentage; the company owned with the own percentage (calculated: shares owned on the total 1.000 shares), the growth percentage of the company, the rent, the risk and the inactive penalty.
+* Create the Player view:
+  * create four or more cards:
+    * the first with the capital
+    * the second with the last ten movements, you can see three movements and scrolling you can see the last ten
+    * the third with the shares owned, set like a table: first field company, second shares for that company, third value of one share, last the growth percentage
+    * last cards contains the information of the companies owned. One for each. If no companies are owned by the player, these cards must be invisible. By clicking in the card the player can go to the company page.
+* Implements the test "manager_site/Feature/PlayerTest.php":
+  * if data are received correctly send a 200 code.
+  * if data are not correct send a 400 code.
+  * if the player is not register send 401 code.
+  * if the page not exists send 404 code.
+* execute php artisan tests to verify everything compile correctly
+
+## Holding dashboard card
+
+**Goal:**
+
+Update the holding card in the dashboard.
+
+**Instructions:**
+The card must contain only the names of the holdings, if the player is not partner of any holding there is the string "You are not a partner in any holding". If the player is not partner the card must be disabled: even if cliks the card do nothing. Vice versa, if partner, clicking the card opens a list of all the holdings of which he is a partner.
+
+## Holdings page
+
+**Goal:**
+
+Implements the page to view the list of the holdings of which the player is a partner. Follow the instruction on "specs/openAPI.yaml" and REQ-F03 on "specs/Requirements.md". The path is GET /api/v1/{player_id}/holdings.
+
+**Instructions:**
+
+* Create the HoldingsController:
+  * fetch the active player.
+  * the controller must extract only few informations about the holdings which has the player as partner:
+    * the capital, partners name, total shares owned, total nova token owned.
+* Create a view holdings.dashboard:
+  * the view is a vertical list of cards; each card contains the information, given by the controller, of only one holing, so there are as many cards as there are holdings
+  * each card is structured in this way:
+    * the first element, a little bigger than others, the capital, followed by partners name, total shares owned by the holding and total nova tokens owned by the holding.
+  * by clicking in each card it opens a page where the player can see every detail of the holding

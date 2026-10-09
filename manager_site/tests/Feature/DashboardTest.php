@@ -118,3 +118,47 @@ test('holding preview displays total shares and capital when player is partner o
     $response->assertSee('€1.500.000');
     $response->assertDontSee('Non sei socio di alcuna holding');
 });
+
+test('holding card displays "You are not a partner in any holding" and is disabled when player is not partner', function () {
+    $player = Player::create([
+        'name' => 'NonPartnerPlayer',
+        'capital' => 1250000,
+        'society_hold' => 0,
+        'holdings' => [],
+    ]);
+
+    $response = $this->withSession(['player_id' => $player->id])->get('/api/v1/dashboard');
+
+    $response->assertOk();
+    $response->assertSee('You are not a partner in any holding');
+
+    // Card is disabled: contains card-disabled and aria-disabled="true"
+    $response->assertSee('card-disabled');
+    $response->assertSee('aria-disabled="true"', false);
+    $response->assertSee('onclick="event.preventDefault(); return false;"', false);
+});
+
+test('holding card contains only names of holdings and opens list modal when player is partner', function () {
+    $player = Player::create([
+        'name' => 'PartnerPlayerTwo',
+        'capital' => 2000000,
+        'society_hold' => 2,
+        'holdings' => ['Nova Capital Holding', 'Apex Ventures Holding'],
+    ]);
+
+    $response = $this->withSession(['player_id' => $player->id])->get('/api/v1/dashboard');
+
+    $response->assertOk();
+
+    // Card contains only names of holdings
+    $response->assertSee('Nova Capital Holding');
+    $response->assertSee('Apex Ventures Holding');
+    $response->assertDontSee('You are not a partner in any holding');
+
+    // Card is enabled and clickable to open list of holdings
+    $response->assertDontSee('id="card-holding" class="nav-block-card card-disabled"', false);
+    $response->assertSee('id="card-holding" class="nav-block-card"', false);
+    $response->assertSee('openHoldingsModal');
+    $response->assertSee('id="holdings-modal"', false);
+    $response->assertSee('Lista delle holding di cui sei partner');
+});

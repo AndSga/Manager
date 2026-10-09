@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\GameFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+
+/**
+ * @property int $id
+ * @property string $name
+ * @property string $status
+ * @property int $current_turn
+ * @property string $current_phase
+ * @property int $code
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
+class Game extends Model
+{
+    /** @use HasFactory<GameFactory> */
+    use HasFactory;
+
+    protected $table = 'games';
+
+    protected $fillable = [
+        'name',
+        'status',
+        'current_turn',
+        'current_phase',
+        'code',
+    ];
+
+    /**
+     * The model's default values for attributes.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'status' => 'LOBBY',
+        'current_turn' => 1,
+        'current_phase' => 'TURN_OPEN',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'current_turn' => 'integer',
+            'code' => 'integer',
+        ];
+    }
+
+    /**
+     * @return HasMany<Player, $this>
+     */
+    public function players(): HasMany
+    {
+        return $this->hasMany(Player::class);
+    }
+
+    /**
+     * @return HasMany<Holding, $this>
+     */
+    public function holdings(): HasMany
+    {
+        return $this->hasMany(Holding::class);
+    }
+}

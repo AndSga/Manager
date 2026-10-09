@@ -2,7 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\Holding;
+use App\Models\Player;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
@@ -23,6 +26,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Relation::morphMap([
+            'player' => Player::class,
+            'holding' => Holding::class,
+            'PLAYER' => Player::class,
+            'HOLDING' => Holding::class,
+        ]);
+
         $this->configureDefaults();
     }
 
