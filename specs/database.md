@@ -25,8 +25,6 @@
 * name - varchar, not null, max 30
 * capital - decimal(10, 2), not null, default 1250000
 * nova_tokens - integer, not null, default 0
-* current_phase - (TURN_OPEN, RENTS, EVENTS, MARKET, OWNER_MANAGEMENT, MINIGAME, RESULTS, RANKING, TURN_CLOSE)
-* code - integer, not null, unique, length = 6
 * timestamps
 
 ## Table 3 - holdings
@@ -40,8 +38,6 @@
 * name - varchar, not null, max 30
 * capital - decimal(10, 2), not null, default 1250000
 * nova_tokens - integer, not null, default 0
-* current_phase - (TURN_OPEN, RENTS, EVENTS, MARKET, OWNER_MANAGEMENT, MINIGAME, RESULTS, RANKING, TURN_CLOSE)
-* code - integer, not null, unique, length = 6
 * timestamps
 
 ## Table 4 - holding_members
@@ -74,10 +70,11 @@
 * rent - decimal(5,2), not null
 * inactive_penalty - decimal(3,2), not null, default 1.00
 * risk - integer, not null
-* owner_id - FK table "players" or "holdings"
+* owner - FK table "players" or "holdings"
+* available_system_shares - integer, not null, default 1000
 * timestamps
 
-**Info:** attribute owner_id must be polymorphic so can assume value of players or holdings
+**Info:** attribute owner must be polymorphic so can assume value of players or holdings
 
 ## Table 6 - company_shares
 
@@ -93,3 +90,18 @@
 * timestamps
 
 **Info:** (player_id, company_id, holder_type) unique
+
+## Table 7 - company_growth_history
+
+**Description:** history of the growing of each company
+
+**Attributes:**
+
+* id - pk
+* company_id - FK table "companies"
+* growth_percentage - decimal(3,2), not null
+* price_after_growth - decimal(5,2), not null
+* turn_number - integer, not null
+* timestamps
+
+**Info:** (company_id, turn_number) unique

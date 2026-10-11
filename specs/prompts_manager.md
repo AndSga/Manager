@@ -178,3 +178,21 @@ Implements the ranking page where the player can see the situation of other play
     * secondo field the player name (first and second must be a little bigger than others)
     * third field the total capital
     * fourth field the total shares owned
+
+
+## Refactoring
+
+**Goal 1:**
+
+The model Holding.php must reflect the database entity. Now clean up Holding.php in Models. Rebuilt with only the necessary things. Follow the Table 3 - holdings in "specs/database.md".
+
+**Goal 2:**
+
+Create the model CompanyGrowthHistory.php and add each necessary method.
+
+**Goal 3:**
+Check the project manger_site to refactor. After having recreated Holding model and written the CompanyGrowthHistory.php model, refactor all the project to use the correct methods and names of Holding.php and CompanyGrowthHistory.php. Use this last model to complete the card which shows the last movement of the companies.
+
+**Goal 4:**
+
+Implements every test for each goal.
