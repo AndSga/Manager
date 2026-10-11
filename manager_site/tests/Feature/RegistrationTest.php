@@ -13,17 +13,13 @@ test('la riuscita della registrazione e del redirect, ricezione codice 303 e rec
     $this->assertDatabaseHas('players', [
         'name' => 'MarioRossi',
         'capital' => 1250000,
-        'shares_count' => 0,
-        'society_hold' => 0,
-        'NOVA_tokens' => 0,
+        'nova_tokens' => 0,
     ]);
 
     $player = Player::where('name', 'MarioRossi')->first();
     expect($player)->not->toBeNull();
-    expect($player->capital)->toBe(1250000);
-    expect($player->shares_count)->toBe(0);
-    expect($player->society_hold)->toBe(0);
-    expect($player->NOVA_tokens)->toBe(0);
+    expect((int) $player->capital)->toBe(1250000);
+    expect($player->nova_tokens)->toBe(0);
 });
 
 test('la riuscita della registrazione con payload JSON, ricezione codice 303 e redirect verso /dashboard', function () {
@@ -37,9 +33,7 @@ test('la riuscita della registrazione con payload JSON, ricezione codice 303 e r
     $this->assertDatabaseHas('players', [
         'name' => 'LuigiVerdi',
         'capital' => 1250000,
-        'shares_count' => 0,
-        'society_hold' => 0,
-        'NOVA_tokens' => 0,
+        'nova_tokens' => 0,
     ]);
 });
 

@@ -319,12 +319,11 @@
             @endif
 
             <div class="id-grid">
-                <!-- Prezzo Azioni (updated with growth percentage) -->
+                <!-- Prezzo Azioni -->
                 <div class="id-field">
                     <div class="id-label">Prezzo Azione (Shares Prize)</div>
                     <div class="id-value id-value-price" id="company-share-price">
-                        {{ $company->formatted_updated_share_price }}
-                        <span class="growth-badge">{{ $company->formatted_growth_percentage }}</span>
+                        €{{ number_format((float) $company->shares_value, 0, ',', '.') }}
                     </div>
                 </div>
 
@@ -332,7 +331,7 @@
                 <div class="id-field">
                     <div class="id-label">Azioni Disponibili (Available Shares)</div>
                     <div class="id-value" id="company-available-shares">
-                        {{ number_format($company->available_shares, 0, ',', '.') }}
+                        {{ number_format($company->available_system_shares, 0, ',', '.') }}
                     </div>
                 </div>
 
@@ -348,7 +347,7 @@
                 <div class="id-field">
                     <div class="id-label">Rendita per periodo (Rent)</div>
                     <div class="id-value" id="company-rent">
-                        {{ $company->formatted_rent }}
+                        €{{ number_format((float) $company->rent, 0, ',', '.') }}
                     </div>
                 </div>
 
@@ -356,7 +355,7 @@
                 <div class="id-field">
                     <div class="id-label">Penalità Inattività (Inactive Penalty)</div>
                     <div class="id-value" id="company-inactive-penalty">
-                        {{ number_format((float) $company->inactivity_penalty, 1, ',', '.') }}%
+                        {{ number_format((float) $company->inactive_penalty, 1, ',', '.') }}%
                     </div>
                 </div>
 
@@ -364,22 +363,10 @@
                 <div class="id-field">
                     <div class="id-label">Nome Proprietario (Owner Name)</div>
                     <div class="id-value" id="company-owner-name">
-                        @if(!empty($company->owner_name) && $company->owner_name !== 'Nessuno')
-                            {{ $company->owner_name }}
+                        @if($company->owner)
+                            {{ $company->owner->name }}
                         @else
                             Nessuno <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: normal;">(Nessun controllore)</span>
-                        @endif
-                    </div>
-                </div>
-
-                <!-- Proprietà Speciali -->
-                <div class="id-field" style="grid-column: 1 / -1;">
-                    <div class="id-label">Proprietà Speciali (Special Properties)</div>
-                    <div class="id-value" style="font-size: 1rem; font-weight: normal; color: var(--text-main);" id="company-special-properties">
-                        @if(!empty($company->special_properties))
-                            {{ is_array($company->special_properties) ? json_encode($company->special_properties, JSON_UNESCAPED_UNICODE) : $company->special_properties }}
-                        @else
-                            Nessuna
                         @endif
                     </div>
                 </div>
@@ -421,7 +408,15 @@
             </div>
 
             <div class="growth-history-grid">
-                @if(!empty($growthPercentages) && count($growthPercentages) > 0)
+                @if(!empty($growthHistories) && count($growthHistories) > 0)
+                    @foreach($growthHistories as $history)
+                        <div class="growth-history-pill">
+                            <span class="growth-index">Turno {{ $history->turn_number }}</span>
+                            <span class="growth-val {{ $history->growth_percentage < 0 ? 'negative' : '' }}">{{ $history->formatted_growth_percentage }}</span>
+                            <span style="font-size: 0.85rem; color: var(--text-muted);">({{ $history->formatted_price_after_growth }})</span>
+                        </div>
+                    @endforeach
+                @elseif(!empty($growthPercentages) && count($growthPercentages) > 0)
                     @foreach($growthPercentages as $index => $pct)
                         <div class="growth-history-pill">
                             <span class="growth-index">#{{ $index + 1 }}</span>

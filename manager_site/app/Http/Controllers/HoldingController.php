@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Company;
 use App\Models\Holding;
 use App\Models\Player;
 use Illuminate\Http\Request;
@@ -63,76 +64,73 @@ class HoldingController extends Controller
             $holdingModel = Holding::where('name', $holding_id)->first();
         }
 
-        // Also check if holding is in player's JSON/helper details
-        $holdingDetails = null;
-        /** @var array<string, mixed>|null $rawHoldingItem */
-        $rawHoldingItem = null;
-        $playerHoldings = $player->getHoldingsDetails();
-        foreach ($playerHoldings as $ph) {
-            if ((string) $ph['id'] === (string) $holding_id || (string) $ph['name'] === (string) $holding_id) {
-                $holdingDetails = $ph;
-                break;
-            }
-        }
-
-        $rawHoldings = $player->getAttribute('holdings');
-        if (is_iterable($rawHoldings)) {
-            foreach ($rawHoldings as $item) {
-                if (is_array($item)) {
-                    if ((isset($item['id']) && (string) $item['id'] === (string) $holding_id) || (isset($item['name']) && (string) $item['name'] === (string) $holding_id)) {
-                        $rawHoldingItem = $item;
-                        break;
-                    }
-                }
-            }
-        }
-
-        if (! $holdingModel && ! $holdingDetails) {
+        if (! $holdingModel instanceof Holding) {
             return response('Page not found', 404, [
                 'Location' => '/dashboard',
             ]);
         }
 
-        // Prepare unified holding representation
-        $holdingData = [
-            'id' => $holdingModel ? $holdingModel->id : $holdingDetails['id'],
-            'name' => $holdingModel ? $holdingModel->name : $holdingDetails['name'],
-            'capital' => $holdingModel ? $holdingModel->capital : $holdingDetails['capital'],
-            'formatted_capital' => $holdingModel ? $holdingModel->formatted_capital : $holdingDetails['formatted_capital'],
-            'partners_name' => $holdingModel ? $holdingModel->partners_formatted : $holdingDetails['partners_name'],
-            'total_shares' => $holdingModel ? $holdingModel->total_shares : $holdingDetails['total_shares'],
-            'total_nova_tokens' => $holdingModel ? $holdingModel->total_nova_tokens : $holdingDetails['total_nova_tokens'],
-        ];
+        // 6. Partners
+        $partnersList = $holdingModel->members->pluck('name')->all();
+        $partnersFormatted = ! empty($partnersList) ? implode(', ', $partnersList) : 'N/A';
 
-        // Extract movements (last 10)
-        $movements = $holdingModel ? $holdingModel->getRecentMovements() : [];
-        if (empty($movements) && $rawHoldingItem !== null && ! empty($rawHoldingItem['movements']) && is_array($rawHoldingItem['movements'])) {
-            $movements = array_slice(array_values($rawHoldingItem['movements']), -10);
-        }
+        // 7. Shares owned table
+        $sharesOwnedRecords = $holdingModel->companyShares()->with('company')->get();
+        /** @var list<array{company_id: int, company_name: string, ticker: string, shares: int, share_value: string, growth_percentage: string}> $sharesOwned */
+        $sharesOwned = [];
+        $totalShares = 0;
 
-        // Extract shares owned table
-        $sharesOwned = $holdingModel ? $holdingModel->getPortfolioShares() : [];
-        if (empty($sharesOwned) && $rawHoldingItem !== null && ! empty($rawHoldingItem['companies']) && is_array($rawHoldingItem['companies'])) {
-            /** @var list<array{company_id: int, company_name: string, ticker: string, shares: int, share_value: string, growth_percentage: string}> $rawCompanies */
-            $rawCompanies = $rawHoldingItem['companies'];
-            $sharesOwned = $rawCompanies;
-        }
-
-        // Extract owned companies (>500 shares or owner)
-        $ownedCompanies = [];
-        if ($holdingModel) {
-            foreach ($holdingModel->getOwnedCompanies() as $company) {
-                $ownedCompanies[] = [
-                    'id' => $company->id,
-                    'name' => $company->name,
+        foreach ($sharesOwnedRecords as $shareRecord) {
+            $company = $shareRecord->company;
+            if ($company instanceof Company) {
+                $totalShares += $shareRecord->quantity;
+                $sharesOwned[] = [
+                    'company_id' => $company->id,
+                    'company_name' => $company->name,
                     'ticker' => $company->ticker,
-                    'own_percentage' => '100,0%',
-                    'growth_percentage' => $company->formatted_growth_percentage,
-                    'rent' => $company->formatted_rent,
-                    'risk' => $company->risk,
-                    'inactive_penalty' => number_format($company->inactive_penalty, 1, ',', '.').'%',
+                    'shares' => $shareRecord->quantity,
+                    'share_value' => '€'.number_format((float) $company->shares_value, 0, ',', '.'),
+                    'growth_percentage' => '+0,0%',
                 ];
             }
+        }
+
+        // Prepare unified holding representation
+        $holdingData = [
+            'id' => $holdingModel->id,
+            'name' => $holdingModel->name,
+            'capital' => $holdingModel->capital,
+            'formatted_capital' => '€'.number_format((float) $holdingModel->capital, 0, ',', '.'),
+            'partners_name' => $partnersFormatted,
+            'total_shares' => $totalShares,
+            'total_nova_tokens' => $holdingModel->nova_tokens,
+        ];
+
+        // 8. Movements: last movements of the holding
+        /** @var list<array{type: string, description: string, amount?: int|float, date?: string}> $movements */
+        $movements = [];
+        foreach ($sharesOwned as $shareItem) {
+            $movements[] = [
+                'type' => 'BUY',
+                'description' => "Acquisto {$shareItem['shares']} quote {$shareItem['company_name']}",
+                'amount' => 0,
+                'date' => date('Y-m-d'),
+            ];
+        }
+
+        // 9. Extract owned companies
+        $ownedCompanies = [];
+        foreach ($holdingModel->ownedCompanies as $company) {
+            $ownedCompanies[] = [
+                'id' => $company->id,
+                'name' => $company->name,
+                'ticker' => $company->ticker,
+                'own_percentage' => '100,0%',
+                'growth_percentage' => '+0,0%',
+                'rent' => '€'.number_format((float) $company->rent, 0, ',', '.'),
+                'risk' => $company->risk,
+                'inactive_penalty' => number_format((float) $company->inactive_penalty, 1, ',', '.').'%',
+            ];
         }
 
         return response()->view('holdings.show', [

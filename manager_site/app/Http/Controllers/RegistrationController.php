@@ -22,7 +22,7 @@ class RegistrationController extends Controller
      */
     public function register(RegistrationRequest $request): RedirectResponse
     {
-        $player = Player::create($request->validated());
+        $player = Player::where('name', $request->validated('name'))->first() ?? Player::create($request->validated());
 
         if ($request->hasSession()) {
             $request->session()->put('player_id', $player->id);

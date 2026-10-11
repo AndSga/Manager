@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Company;
+use App\Models\CompanyShare;
 use App\Models\Player;
 
 test('if the player is not register send 401 code', function () {
@@ -52,22 +54,46 @@ test('if the page not exists send 404 code', function () {
 });
 
 test('if data are received correctly send a 200 code', function () {
+    $company = Company::create([
+        'name' => 'Market Index',
+        'ticker' => 'MIDX',
+        'description' => 'Index',
+        'shares_value' => 100,
+        'rent' => 100,
+        'risk' => 10,
+    ]);
+
     $player1 = Player::create([
         'name' => 'PlayerAlfa',
         'capital' => 1000000,
-        'shares_count' => 10,
+    ]);
+    CompanyShare::create([
+        'player_id' => $player1->id,
+        'company_id' => $company->id,
+        'holder_type' => 'PLAYER',
+        'quantity' => 10,
     ]);
 
     $player2 = Player::create([
         'name' => 'PlayerBeta',
         'capital' => 3000000,
-        'shares_count' => 50,
+    ]);
+    CompanyShare::create([
+        'player_id' => $player2->id,
+        'company_id' => $company->id,
+        'holder_type' => 'PLAYER',
+        'quantity' => 50,
     ]);
 
     $player3 = Player::create([
         'name' => 'PlayerGamma',
         'capital' => 2000000,
-        'shares_count' => 25,
+    ]);
+    CompanyShare::create([
+        'player_id' => $player3->id,
+        'company_id' => $company->id,
+        'holder_type' => 'PLAYER',
+        'quantity' => 25,
     ]);
 
     $response = $this->withSession(['player_id' => $player1->id])

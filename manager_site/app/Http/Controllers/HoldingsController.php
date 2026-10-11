@@ -45,7 +45,24 @@ class HoldingsController extends Controller
 
         // 4. Extract only few informations about the holdings which has the player as partner:
         // the capital, partners name, total shares owned, total nova token owned.
-        $holdings = $player->getHoldingsDetails();
+        $playerHoldings = $player->holdings()->with(['members', 'companyShares'])->get();
+        /** @var list<array{id: int, name: string, capital: float|int, formatted_capital: string, partners_name: string, total_shares: int, total_nova_tokens: int}> $holdings */
+        $holdings = [];
+
+        foreach ($playerHoldings as $h) {
+            $partners = $h->members->pluck('name')->implode(', ');
+            $totalShares = (int) $h->companyShares->sum('quantity');
+
+            $holdings[] = [
+                'id' => $h->id,
+                'name' => $h->name,
+                'capital' => (float) $h->capital,
+                'formatted_capital' => '€'.number_format((float) $h->capital, 0, ',', '.'),
+                'partners_name' => $partners !== '' ? $partners : $player->name,
+                'total_shares' => $totalShares,
+                'total_nova_tokens' => $h->nova_tokens,
+            ];
+        }
 
         return response()->view('holdings.dashboard', [
             'player' => $player,

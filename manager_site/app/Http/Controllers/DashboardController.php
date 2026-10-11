@@ -41,40 +41,38 @@ class DashboardController extends Controller
         $playerSummary = [
             'capital' => $player->capital,
             'formatted_capital' => '€'.number_format($player->capital, 0, ',', '.'),
-            'total_shares' => $player->shares_count,
+            'total_shares' => (int) $player->companyShares()->sum('quantity'),
         ];
 
         // 2. Market preview: top company with highest share value and growth percentage
-        $topCompany = Company::orderByDesc('share_price')->first();
-        $growthPercentage = $topCompany ? (float) ($topCompany->growth_percentage ?? 0.0) : 0.0;
-        $growthPrefix = $growthPercentage >= 0 ? '+' : '';
-        $formattedGrowth = $growthPrefix.number_format($growthPercentage, 1, ',', '.').'%';
+        $topCompany = Company::orderByDesc('shares_value')->first();
+        $formattedGrowth = '+0,0%';
 
         $marketPreview = [
             'top_company' => $topCompany,
             'name' => $topCompany ? $topCompany->name : 'N/A',
             'ticker' => $topCompany ? $topCompany->ticker : 'N/A',
-            'share_value' => $topCompany ? (float) $topCompany->share_price : 0.0,
-            'formatted_share_value' => $topCompany ? '€'.number_format($topCompany->share_price, 0, ',', '.') : '€0',
+            'share_value' => $topCompany ? (float) $topCompany->shares_value : 0.0,
+            'formatted_share_value' => $topCompany ? '€'.number_format($topCompany->shares_value, 0, ',', '.') : '€0',
             'growth_percentage' => $formattedGrowth,
         ];
 
         // 3. Holding: only names of holdings, or not partner state
-        $holdingNames = $player->getHoldingNames();
-        $isHoldingPartner = count($holdingNames) > 0 || ($player->society_hold > 0);
+        $holdingCollection = $player->holdings()->with('companyShares')->get();
+        $holdingNames = $holdingCollection->pluck('name')->all();
+        $isHoldingPartner = count($holdingNames) > 0;
 
-        if ($isHoldingPartner && empty($holdingNames)) {
-            $holdingNames = ['Holding '.$player->name];
-        }
+        $totalHoldingShares = (int) $holdingCollection->sum(fn ($h) => $h->companyShares->sum('quantity'));
+        $totalHoldingCapital = (float) $holdingCollection->sum('capital');
 
         $holdingPreview = [
             'is_partner' => $isHoldingPartner,
             'holding_names' => $holdingNames,
             'holdings' => $holdingNames,
-            'total_shares' => $isHoldingPartner ? (int) ($player->holding_shares ?? $player->shares_count) : 0,
-            'total_capital' => $isHoldingPartner ? (int) ($player->holding_capital ?? $player->capital) : 0,
+            'total_shares' => $totalHoldingShares,
+            'total_capital' => (int) $totalHoldingCapital,
             'formatted_capital' => $isHoldingPartner
-                ? '€'.number_format((int) ($player->holding_capital ?? $player->capital), 0, ',', '.')
+                ? '€'.number_format($totalHoldingCapital, 0, ',', '.')
                 : '€0',
         ];
 

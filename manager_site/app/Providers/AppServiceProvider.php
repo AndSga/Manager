@@ -27,10 +27,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Relation::morphMap([
-            'player' => Player::class,
-            'holding' => Holding::class,
-            'PLAYER' => Player::class,
             'HOLDING' => Holding::class,
+            'PLAYER' => Player::class,
+            'holding' => Holding::class,
+            'player' => Player::class,
         ]);
 
         $this->configureDefaults();

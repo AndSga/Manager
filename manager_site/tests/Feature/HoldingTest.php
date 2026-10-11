@@ -1,7 +1,9 @@
 <?php
 
 use App\Models\Company;
+use App\Models\CompanyShare;
 use App\Models\Holding;
+use App\Models\HoldingMember;
 use App\Models\Player;
 
 test('if the player is not register send 401 code on holding detail page', function () {
@@ -58,43 +60,98 @@ test('if the page not exists send 404 code on holding detail page', function () 
         ->assertStatus(404);
 });
 
-test('if data are received correctly send 200 code on holding detail page', function () {
+test('holding model has valid relationships and attributes', function () {
     $player = Player::create([
+        'name' => 'PartnerOne',
+        'capital' => 1000000,
+    ]);
+
+    $holding = Holding::create([
+        'name' => 'Global Ventures',
+        'capital' => 3000000,
+        'nova_tokens' => 10,
+    ]);
+
+    HoldingMember::create([
+        'player_id' => $player->id,
+        'holding_id' => $holding->id,
+        'capital_supplied' => 1000000,
+        'own_percentage' => 33.33,
+    ]);
+
+    expect($holding->id)->not->toBeNull()
+        ->and($holding->name)->toBe('Global Ventures')
+        ->and((float) $holding->capital)->toBe(3000000.0)
+        ->and($holding->nova_tokens)->toBe(10)
+        ->and($holding->members)->toHaveCount(1)
+        ->and($holding->members->first()?->name)->toBe('PartnerOne');
+});
+
+test('if data are received correctly send 200 code on holding detail page', function () {
+    $mario = Player::create([
         'name' => 'MarioRossi',
+        'capital' => 1250000,
+    ]);
+
+    $luigi = Player::create([
+        'name' => 'LuigiVerdi',
         'capital' => 1250000,
     ]);
 
     $holding = Holding::create([
         'name' => 'Holding_Alpha',
         'capital' => 2500000,
-        'partners' => ['MarioRossi', 'LuigiVerdi'],
-        'partners_name' => 'MarioRossi, LuigiVerdi',
-        'total_shares' => 250,
-        'total_nova_tokens' => 30,
-        'movements' => [
-            ['type' => 'BUY', 'description' => 'Acquisto 100 quote Apple', 'amount' => 249000, 'date' => '2026-10-09'],
-            ['type' => 'BUY', 'description' => 'Acquisto 150 quote Tesla', 'amount' => 117000, 'date' => '2026-10-09'],
-        ],
-        'companies' => [
-            [
-                'company_name' => 'Apple',
-                'ticker' => 'AAPL',
-                'shares' => 100,
-                'share_value' => '€2.490',
-                'growth_percentage' => '+1,5%',
-            ],
-            [
-                'company_name' => 'Tesla',
-                'ticker' => 'TSLA',
-                'shares' => 150,
-                'share_value' => '€780',
-                'growth_percentage' => '+0,5%',
-            ],
-        ],
+        'nova_tokens' => 30,
     ]);
 
-    $response = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/'.$player->id.'/holdings/'.$holding->id);
+    HoldingMember::create([
+        'player_id' => $mario->id,
+        'holding_id' => $holding->id,
+        'capital_supplied' => 1250000,
+        'own_percentage' => 50.00,
+    ]);
+
+    HoldingMember::create([
+        'player_id' => $luigi->id,
+        'holding_id' => $holding->id,
+        'capital_supplied' => 1250000,
+        'own_percentage' => 50.00,
+    ]);
+
+    $apple = Company::create([
+        'name' => 'Apple',
+        'ticker' => 'AAPL',
+        'description' => 'Big tech apple',
+        'shares_value' => 2490,
+        'rent' => 1000,
+        'risk' => 20,
+    ]);
+
+    $tesla = Company::create([
+        'name' => 'Tesla',
+        'ticker' => 'TSLA',
+        'description' => 'EV maker tesla',
+        'shares_value' => 780,
+        'rent' => 800,
+        'risk' => 35,
+    ]);
+
+    CompanyShare::create([
+        'holding_id' => $holding->id,
+        'company_id' => $apple->id,
+        'holder_type' => 'HOLDING',
+        'quantity' => 100,
+    ]);
+
+    CompanyShare::create([
+        'holding_id' => $holding->id,
+        'company_id' => $tesla->id,
+        'holder_type' => 'HOLDING',
+        'quantity' => 150,
+    ]);
+
+    $response = $this->withSession(['player_id' => $mario->id])
+        ->get('/api/v1/'.$mario->id.'/holdings/'.$holding->id);
 
     $response->assertStatus(200);
 
@@ -127,10 +184,14 @@ test('if holding owns companies render owned company cards and link to company p
     $holding = Holding::create([
         'name' => 'Titan Holding Group',
         'capital' => 5000000,
-        'partners' => ['MarioRossi'],
-        'partners_name' => 'MarioRossi',
-        'total_shares' => 600,
-        'total_nova_tokens' => 50,
+        'nova_tokens' => 50,
+    ]);
+
+    HoldingMember::create([
+        'player_id' => $player->id,
+        'holding_id' => $holding->id,
+        'capital_supplied' => 5000000,
+        'own_percentage' => 100.00,
     ]);
 
     $company = Company::create([
@@ -138,15 +199,13 @@ test('if holding owns companies render owned company cards and link to company p
         'ticker' => 'HSS',
         'description' => 'Azienda sussidiaria',
         'shares_value' => 500,
-        'share_price' => 500,
-        'price' => 500,
         'rent' => 2500,
         'risk' => 30,
         'inactive_penalty' => 1.00,
         'owner_type' => 'HOLDING',
         'owner_id' => $holding->id,
-        'owner_name' => $holding->name,
-        'player_owned_shares' => 600,
+        'total_shares' => 1000,
+        'available_system_shares' => 400,
     ]);
 
     $response = $this->withSession(['player_id' => $player->id])
@@ -168,8 +227,14 @@ test('if holding does not own companies owned company section is invisible', fun
     $holding = Holding::create([
         'name' => 'Empty Holding',
         'capital' => 1000000,
-        'partners' => ['MarioRossi'],
-        'partners_name' => 'MarioRossi',
+        'nova_tokens' => 0,
+    ]);
+
+    HoldingMember::create([
+        'player_id' => $player->id,
+        'holding_id' => $holding->id,
+        'capital_supplied' => 1000000,
+        'own_percentage' => 100.00,
     ]);
 
     $response = $this->withSession(['player_id' => $player->id])

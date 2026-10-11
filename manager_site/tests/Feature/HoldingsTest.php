@@ -1,5 +1,9 @@
 <?php
 
+use App\Models\Company;
+use App\Models\CompanyShare;
+use App\Models\Holding;
+use App\Models\HoldingMember;
 use App\Models\Player;
 
 test('if the player is not register send 401 code on holdings page', function () {
@@ -53,25 +57,79 @@ test('registered player can view holdings dashboard with vertical list of cards'
     $player = Player::create([
         'name' => 'MarioRossi',
         'capital' => 1250000,
-        'society_hold' => 2,
-        'holdings' => [
-            [
-                'id' => 1,
-                'name' => 'Nova Capital Holding',
-                'capital' => 3000000,
-                'partners_name' => 'MarioRossi, LuigiVerdi',
-                'total_shares' => 250,
-                'total_nova_tokens' => 45,
-            ],
-            [
-                'id' => 2,
-                'name' => 'Apex Ventures Holding',
-                'capital' => 7500000,
-                'partners_name' => 'MarioRossi, AnnaNeri',
-                'total_shares' => 600,
-                'total_nova_tokens' => 90,
-            ],
-        ],
+    ]);
+
+    $luigi = Player::create([
+        'name' => 'LuigiVerdi',
+        'capital' => 1000000,
+    ]);
+
+    $anna = Player::create([
+        'name' => 'AnnaNeri',
+        'capital' => 1000000,
+    ]);
+
+    $holding1 = Holding::create([
+        'name' => 'Nova Capital Holding',
+        'capital' => 3000000,
+        'nova_tokens' => 45,
+    ]);
+
+    $holding2 = Holding::create([
+        'name' => 'Apex Ventures Holding',
+        'capital' => 7500000,
+        'nova_tokens' => 90,
+    ]);
+
+    HoldingMember::create([
+        'player_id' => $player->id,
+        'holding_id' => $holding1->id,
+        'capital_supplied' => 1500000,
+        'own_percentage' => 50.0,
+    ]);
+
+    HoldingMember::create([
+        'player_id' => $luigi->id,
+        'holding_id' => $holding1->id,
+        'capital_supplied' => 1500000,
+        'own_percentage' => 50.0,
+    ]);
+
+    HoldingMember::create([
+        'player_id' => $player->id,
+        'holding_id' => $holding2->id,
+        'capital_supplied' => 3750000,
+        'own_percentage' => 50.0,
+    ]);
+
+    HoldingMember::create([
+        'player_id' => $anna->id,
+        'holding_id' => $holding2->id,
+        'capital_supplied' => 3750000,
+        'own_percentage' => 50.0,
+    ]);
+
+    $company = Company::create([
+        'name' => 'TestCo',
+        'ticker' => 'TCO',
+        'description' => 'Test co',
+        'shares_value' => 100,
+        'rent' => 100,
+        'risk' => 10,
+    ]);
+
+    CompanyShare::create([
+        'holding_id' => $holding1->id,
+        'company_id' => $company->id,
+        'holder_type' => 'HOLDING',
+        'quantity' => 250,
+    ]);
+
+    CompanyShare::create([
+        'holding_id' => $holding2->id,
+        'company_id' => $company->id,
+        'holder_type' => 'HOLDING',
+        'quantity' => 600,
     ]);
 
     $response = $this->withSession(['player_id' => $player->id])
@@ -104,29 +162,59 @@ test('registered player can view holdings dashboard with vertical list of cards'
     $response->assertSee('90');
 
     // Check link to each holding detail page
-    $response->assertSee('/api/v1/'.$player->id.'/holdings/1');
-    $response->assertSee('/api/v1/'.$player->id.'/holdings/2');
+    $response->assertSee('/api/v1/'.$player->id.'/holdings/'.$holding1->id);
+    $response->assertSee('/api/v1/'.$player->id.'/holdings/'.$holding2->id);
 });
 
 test('clicking holding card opens holding detail page with all details', function () {
     $player = Player::create([
         'name' => 'MarioRossi',
         'capital' => 1250000,
-        'society_hold' => 1,
-        'holdings' => [
-            [
-                'id' => 1,
-                'name' => 'Titan Holding Group',
-                'capital' => 4200000,
-                'partners_name' => 'MarioRossi, CarloBianchi',
-                'total_shares' => 380,
-                'total_nova_tokens' => 55,
-            ],
-        ],
+    ]);
+
+    $carlo = Player::create([
+        'name' => 'CarloBianchi',
+        'capital' => 1000000,
+    ]);
+
+    $holding = Holding::create([
+        'name' => 'Titan Holding Group',
+        'capital' => 4200000,
+        'nova_tokens' => 55,
+    ]);
+
+    HoldingMember::create([
+        'player_id' => $player->id,
+        'holding_id' => $holding->id,
+        'capital_supplied' => 2100000,
+        'own_percentage' => 50.0,
+    ]);
+
+    HoldingMember::create([
+        'player_id' => $carlo->id,
+        'holding_id' => $holding->id,
+        'capital_supplied' => 2100000,
+        'own_percentage' => 50.0,
+    ]);
+
+    $company = Company::create([
+        'name' => 'Titan Subsidiary',
+        'ticker' => 'TSUB',
+        'description' => 'Subsidiary',
+        'shares_value' => 100,
+        'rent' => 100,
+        'risk' => 10,
+    ]);
+
+    CompanyShare::create([
+        'holding_id' => $holding->id,
+        'company_id' => $company->id,
+        'holder_type' => 'HOLDING',
+        'quantity' => 380,
     ]);
 
     $response = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/'.$player->id.'/holdings/1');
+        ->get('/api/v1/'.$player->id.'/holdings/'.$holding->id);
 
     $response->assertOk();
     $response->assertSee('Titan Holding Group');

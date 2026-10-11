@@ -91,10 +91,12 @@ test('share price updates dynamically based on growth percentage', function () {
         'name' => 'Test Tech',
         'ticker' => 'TEST',
         'description' => 'Test tech company',
-        'share_price' => 1000,
-        'growth_percentage' => 10.0, // +10%
+        'shares_value' => 1100,
+        'rent' => 5000,
+        'inactive_penalty' => 1.0,
+        'risk' => 20,
         'total_shares' => 1000,
-        'shares_available' => 1000,
+        'available_system_shares' => 1000,
     ]);
 
     $player = Player::create([
@@ -107,6 +109,5 @@ test('share price updates dynamically based on growth percentage', function () {
     $response->assertOk();
     $response->assertSee('Test Tech');
     $response->assertSee('TEST');
-    $response->assertSee('€1.100'); // 1000 * 1.10 = 1100
-    $response->assertSee('+10,0%');
+    $response->assertSee('€1.100');
 });

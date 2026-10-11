@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\CompanyShare;
 use App\Models\Game;
 use App\Models\Player;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Schema;
 
 class RankingController extends Controller
 {
@@ -146,31 +144,11 @@ class RankingController extends Controller
      */
     protected function calculateTotalShares(Player $player): int
     {
-        $totalShares = (int) $player->shares_count;
-
-        // Sum from shares_portfolio JSON attribute if present
-        $rawPortfolio = $player->getAttribute('shares_portfolio');
-        if (is_iterable($rawPortfolio)) {
-            $portfolioShares = 0;
-            foreach ($rawPortfolio as $item) {
-                if (is_array($item)) {
-                    $portfolioShares += (int) ($item['shares'] ?? $item['shares_count'] ?? 0);
-                }
-            }
-            if ($portfolioShares > $totalShares) {
-                $totalShares = $portfolioShares;
-            }
+        if ($player->exists) {
+            return (int) $player->companyShares()->sum('quantity');
         }
 
-        // Sum from company_shares relation if table exists
-        if (class_exists(CompanyShare::class) && Schema::hasTable('company_shares') && $player->exists) {
-            $relationShares = (int) $player->companyShares()->sum('shares_count');
-            if ($relationShares > $totalShares) {
-                $totalShares = $relationShares;
-            }
-        }
-
-        return $totalShares;
+        return 0;
     }
 
     /**

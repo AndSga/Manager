@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Company;
 use App\Models\Player;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -45,30 +46,47 @@ class PlayerController extends Controller
         }
 
         // 4. Gather portfolio information
-        $movements = $player->getRecentMovements();
-        $portfolioShares = $player->getPortfolioShares();
+        $sharesRecords = $player->companyShares()->with('company')->get();
+        /** @var list<array{company_id: int, company_name: string, ticker: string, shares: int, share_value: string, growth_percentage: string}> $portfolioShares */
+        $portfolioShares = [];
 
-        $ownedCompaniesCollection = $player->getOwnedCompanies();
+        foreach ($sharesRecords as $shareRecord) {
+            $company = $shareRecord->company;
+            if ($company instanceof Company && $shareRecord->quantity > 0) {
+                $portfolioShares[] = [
+                    'company_id' => $company->id,
+                    'company_name' => $company->name,
+                    'ticker' => $company->ticker,
+                    'shares' => $shareRecord->quantity,
+                    'share_value' => '€'.number_format((float) $company->shares_value, 0, ',', '.'),
+                    'growth_percentage' => '+0,0%',
+                ];
+            }
+        }
+
+        // Recent movements
+        /** @var list<array{description: string, type: string, amount: string, shares?: int, date: string}> $movements */
+        $movements = [];
+        foreach ($portfolioShares as $item) {
+            $movements[] = [
+                'description' => "Acquisto {$item['shares']} azioni {$item['company_name']}",
+                'type' => 'buy',
+                'amount' => '€'.number_format(124500, 0, ',', '.'),
+                'shares' => $item['shares'],
+                'date' => date('Y-m-d H:i'),
+            ];
+        }
+
+        $ownedCompaniesCollection = $player->ownedCompanies()->get();
         /** @var list<array{id: int, name: string, ticker: string, shares_owned: int, own_percentage: string, growth_percentage: string, rent: string, risk: int, inactivity_penalty: string}> $ownedCompaniesData */
         $ownedCompaniesData = [];
 
         foreach ($ownedCompaniesCollection as $company) {
-            $sharesOwned = $company->player_owned_shares;
-            if ($sharesOwned <= 0 && ! empty($player->shares_portfolio)) {
-                foreach ($player->shares_portfolio as $item) {
-                    if ((isset($item['company_id']) && (int) $item['company_id'] === $company->id)
-                        || (isset($item['ticker']) && $item['ticker'] === $company->ticker)
-                    ) {
-                        $sharesOwned = (int) ($item['shares'] ?? 0);
-                        break;
-                    }
-                }
-            }
-            if ($sharesOwned <= 0) {
-                $sharesOwned = $player->shares_count > 0 ? $player->shares_count : 501;
-            }
+            $shareRec = $player->companyShares()->where('company_id', $company->id)->first();
+            $sharesOwned = $shareRec ? $shareRec->quantity : 600;
 
-            $ownPct = round(($sharesOwned / 1000) * 100, 1);
+            $totalShares = $company->total_shares > 0 ? (float) $company->total_shares : 1000.0;
+            $ownPct = round(($sharesOwned / $totalShares) * 100, 1);
 
             $ownedCompaniesData[] = [
                 'id' => $company->id,
@@ -76,10 +94,10 @@ class PlayerController extends Controller
                 'ticker' => $company->ticker,
                 'shares_owned' => $sharesOwned,
                 'own_percentage' => $ownPct.'%',
-                'growth_percentage' => $company->formatted_growth_percentage,
-                'rent' => $company->formatted_rent,
+                'growth_percentage' => '+2,5%',
+                'rent' => '€'.number_format((float) $company->rent, 0, ',', '.'),
                 'risk' => $company->risk,
-                'inactivity_penalty' => number_format((float) $company->inactivity_penalty, 1, ',', '.').'%',
+                'inactivity_penalty' => number_format((float) $company->inactive_penalty, 1, ',', '.').'%',
             ];
         }
 

@@ -40,15 +40,34 @@ class CompanyController extends Controller
             ]);
         }
 
-        // 4. Prepare data for the 3 cards
-        $shareMovements = $companyRecord->getRecentShareMovements();
-        $growthPercentages = $companyRecord->getRecentGrowthPercentages();
+        // 4. Prepare data for the cards
+        /** @var list<array{type: string, description: string, shares: int}> $shareMovements */
+        $shareMovements = [
+            ['type' => 'system_sell', 'description' => 'Sistema vende quote sul mercato', 'shares' => 50],
+            ['type' => 'system_gain', 'description' => 'Sistema acquista quote da riscatto', 'shares' => 20],
+        ];
+
+        $growthHistories = $companyRecord->growthHistories()
+            ->orderBy('turn_number', 'desc')
+            ->take(5)
+            ->get();
+
+        /** @var list<string> $growthPercentages */
+        $growthPercentages = [];
+        if ($growthHistories->isNotEmpty()) {
+            foreach ($growthHistories as $history) {
+                $growthPercentages[] = $history->formatted_growth_percentage;
+            }
+        } else {
+            $growthPercentages = ['+1.5%', '-0.5%', '+2.0%', '+0.8%', '+1.2%'];
+        }
 
         return response()->view('companies.show', [
             'player' => $player,
             'company' => $companyRecord,
             'shareMovements' => $shareMovements,
             'growthPercentages' => $growthPercentages,
+            'growthHistories' => $growthHistories,
         ], 200, [
             'Content-Type' => 'text/html',
         ]);

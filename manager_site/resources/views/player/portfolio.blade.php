@@ -420,16 +420,16 @@
             <div class="capital-display">
                 <div>
                     <div class="capital-label">Capitale Residuo</div>
-                    <div class="capital-amount">{{ $player->formatted_capital }}</div>
+                    <div class="capital-amount">€{{ number_format((float) $player->capital, 0, ',', '.') }}</div>
                 </div>
                 <div class="capital-subinfo">
                     <div class="subinfo-item">
                         <span class="subinfo-label">Azioni Totali</span>
-                        <span class="subinfo-val">{{ number_format($player->shares_count, 0, ',', '.') }}</span>
+                        <span class="subinfo-val">{{ number_format($player->companyShares()->sum('quantity'), 0, ',', '.') }}</span>
                     </div>
                     <div class="subinfo-item">
                         <span class="subinfo-label">Società Detenute</span>
-                        <span class="subinfo-val">{{ $player->society_hold }}</span>
+                        <span class="subinfo-val">{{ $player->ownedCompanies()->count() }}</span>
                     </div>
                     <div class="subinfo-item">
                         <span class="subinfo-label">Gettoni NOVA</span>

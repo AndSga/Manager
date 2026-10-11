@@ -335,6 +335,26 @@
                 </div>
                 <div class="nav-hint">Vedi Classifica Completa &rarr;</div>
             </a>
+
+            <!-- 6. Buy/Sell Shares -->
+            <a href="/api/v1/{{ $player->id }}/SharesMovement" id="card-shares-movement" class="nav-block-card">
+                <div class="card-header" style="margin-bottom: 0;">
+                    <span class="card-title">Buy/Sell Shares</span>
+                </div>
+            </a>
+
+            <!-- 7. New Holding / Make holdings with other players -->
+            <a href="/api/v1/{{ $player->id }}/NewHolding" id="card-new-holding" class="nav-block-card">
+                <div class="card-header">
+                    <span class="card-title">New Holding</span>
+                    <span class="card-tag tag-purple">Costituisci</span>
+                </div>
+                <div class="preview-body">
+                    <div class="preview-label">Costituisci una holding</div>
+                    <p style="font-size: 0.85rem; color: var(--text-muted);">Crea una holding con altri giocatori (Make holdings with other players).</p>
+                </div>
+                <div class="nav-hint">Costituisci Holding &rarr;</div>
+            </a>
         </div>
     </main>
 

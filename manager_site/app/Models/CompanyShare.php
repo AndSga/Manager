@@ -34,7 +34,7 @@ class CompanyShare extends Model
      * @var array<string, mixed>
      */
     protected $attributes = [
-        'holder_type' => 'PLAYER',
+        'holder_type' => '',
         'quantity' => 0,
     ];
 

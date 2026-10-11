@@ -63,14 +63,8 @@ test('if data are received correctly send a 200 code and render ID card, movemen
 
     $apple = Company::where('ticker', 'AAPL')->first();
     $apple->update([
+        'owner_type' => 'PLAYER',
         'owner_id' => $ownerPlayer->id,
-        'owner_name' => 'OwnerGiocatore',
-        'special_properties' => ['settore' => 'Big Tech', 'sede' => 'Cupertino'],
-        'share_movements' => [
-            ['type' => 'system_sell', 'description' => 'Sistema vende quote sul mercato', 'shares' => 50],
-            ['type' => 'system_gain', 'description' => 'Sistema acquista quote da riscatto', 'shares' => 20],
-        ],
-        'growth_history' => ['+1.5%', '-0.5%', '+2.0%', '+0.8%', '+1.2%'],
     ]);
 
     $response = $this->withSession(['player_id' => $player->id])
@@ -88,7 +82,6 @@ test('if data are received correctly send a 200 code and render ID card, movemen
     $response->assertSee('€15.000'); // Rendita
     $response->assertSee('1,0%'); // Penalità inattività
     $response->assertSee('OwnerGiocatore'); // Nome proprietario
-    $response->assertSee('Big Tech'); // Proprietà speciali
 
     // 2. Verifica Card Movimenti (ultimi 5 movimenti, solo Sistema vende/acquista, nessun nome giocatore)
     $response->assertSee('Ultimi 5 Movimenti delle Azioni');

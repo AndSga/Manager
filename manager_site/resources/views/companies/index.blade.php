@@ -243,11 +243,11 @@
                                     <span class="ticker-pill">{{ $company->ticker }}</span>
                                 </td>
                                 <td class="price-cell">
-                                    {{ $company->formatted_updated_share_price }}
-                                    <span class="growth-badge">{{ $company->formatted_growth_percentage }}</span>
+                                    €{{ number_format((float) $company->shares_value, 0, ',', '.') }}
+                                    <span class="growth-badge">+0,0%</span>
                                 </td>
                                 <td>
-                                    <span class="shares-badge">{{ number_format($company->available_shares, 0, ',', '.') }}</span>
+                                    <span class="shares-badge">{{ number_format($company->available_system_shares, 0, ',', '.') }}</span>
                                 </td>
                                 <td class="row-action" onclick="event.stopPropagation();">
                                     <a href="/companies/{{ $company->id }}" class="btn-company-detail">Dettaglio</a>

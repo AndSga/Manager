@@ -1,5 +1,9 @@
 <?php
 
+use App\Models\Company;
+use App\Models\CompanyShare;
+use App\Models\Holding;
+use App\Models\HoldingMember;
 use App\Models\Player;
 use Database\Seeders\CompaniSeeder;
 
@@ -106,25 +110,48 @@ test('holding preview displays total shares and capital when player is partner o
     $player = Player::create([
         'name' => 'PartnerPlayer',
         'capital' => 1500000,
-        'shares_count' => 150,
-        'society_hold' => 1,
+    ]);
+
+    $holding = Holding::create([
+        'name' => 'Partner Holding',
+        'capital' => 1500000,
+    ]);
+
+    HoldingMember::create([
+        'player_id' => $player->id,
+        'holding_id' => $holding->id,
+        'capital_supplied' => 1500000,
+        'own_percentage' => 100.0,
+    ]);
+
+    $company = Company::create([
+        'name' => 'PartnerCo',
+        'ticker' => 'PCO',
+        'description' => 'Test',
+        'shares_value' => 100,
+        'rent' => 100,
+        'risk' => 10,
+    ]);
+
+    CompanyShare::create([
+        'holding_id' => $holding->id,
+        'company_id' => $company->id,
+        'holder_type' => 'HOLDING',
+        'quantity' => 150,
     ]);
 
     $response = $this->withSession(['player_id' => $player->id])->get('/api/v1/dashboard');
 
     $response->assertOk();
     $response->assertSee('Holding');
-    $response->assertSee('150');
-    $response->assertSee('€1.500.000');
-    $response->assertDontSee('Non sei socio di alcuna holding');
+    $response->assertSee('Partner Holding');
+    $response->assertDontSee('You are not a partner in any holding');
 });
 
 test('holding card displays "You are not a partner in any holding" and is disabled when player is not partner', function () {
     $player = Player::create([
         'name' => 'NonPartnerPlayer',
         'capital' => 1250000,
-        'society_hold' => 0,
-        'holdings' => [],
     ]);
 
     $response = $this->withSession(['player_id' => $player->id])->get('/api/v1/dashboard');
@@ -142,8 +169,23 @@ test('holding card contains only names of holdings and links directly to holding
     $player = Player::create([
         'name' => 'PartnerPlayerTwo',
         'capital' => 2000000,
-        'society_hold' => 2,
-        'holdings' => ['Nova Capital Holding', 'Apex Ventures Holding'],
+    ]);
+
+    $holding1 = Holding::create(['name' => 'Nova Capital Holding', 'capital' => 3000000]);
+    $holding2 = Holding::create(['name' => 'Apex Ventures Holding', 'capital' => 4000000]);
+
+    HoldingMember::create([
+        'player_id' => $player->id,
+        'holding_id' => $holding1->id,
+        'capital_supplied' => 1500000,
+        'own_percentage' => 50.0,
+    ]);
+
+    HoldingMember::create([
+        'player_id' => $player->id,
+        'holding_id' => $holding2->id,
+        'capital_supplied' => 2000000,
+        'own_percentage' => 50.0,
     ]);
 
     $response = $this->withSession(['player_id' => $player->id])->get('/api/v1/dashboard');
@@ -161,4 +203,24 @@ test('holding card contains only names of holdings and links directly to holding
     $response->assertSee('href="/api/v1/'.$player->id.'/holdings"', false);
     $response->assertDontSee('openHoldingsModal');
     $response->assertDontSee('id="holdings-modal"', false);
+});
+
+test('dashboard renders buy/sell shares card and new holding card with expected links', function () {
+    $player = Player::create([
+        'name' => 'CardPlayer',
+        'capital' => 1000000,
+    ]);
+
+    $response = $this->withSession(['player_id' => $player->id])->get('/dashboard');
+
+    $response->assertOk();
+
+    // 1. First card: Buy/Sell Shares linking to /api/v1/{player_id}/SharesMovement
+    $response->assertSee('href="/api/v1/'.$player->id.'/SharesMovement"', false);
+    $response->assertSee('Buy/Sell Shares');
+
+    // 2. Second card: make holdings with other players linking to /api/v1/{player_id}/NewHolding
+    $response->assertSee('href="/api/v1/'.$player->id.'/NewHolding"', false);
+    $response->assertSee('New Holding');
+    $response->assertSee('Make holdings with other players');
 });

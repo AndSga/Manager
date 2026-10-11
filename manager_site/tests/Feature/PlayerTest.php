@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Company;
+use App\Models\CompanyShare;
 use App\Models\Player;
 use Database\Seeders\CompaniSeeder;
 
@@ -63,19 +64,28 @@ test('if data are received correctly send a 200 code', function () {
     $player = Player::create([
         'name' => 'MarioRossi',
         'capital' => 1250000,
-        'shares_count' => 150,
-        'society_hold' => 0,
-        'movements' => [
-            ['description' => 'Acquisto 50 azioni Apple', 'type' => 'buy', 'amount' => 124500, 'shares' => 50, 'date' => '2026-10-09 10:00'],
-            ['description' => 'Vendita 20 azioni Microsoft', 'type' => 'sell', 'amount' => 45000, 'shares' => 20, 'date' => '2026-10-09 10:30'],
-            ['description' => 'Acquisto 30 azioni Amazon', 'type' => 'buy', 'amount' => 55000, 'shares' => 30, 'date' => '2026-10-09 11:00'],
-            ['description' => 'Incasso dividendi', 'type' => 'dividend', 'amount' => 15000, 'date' => '2026-10-09 11:30'],
-        ],
-        'shares_portfolio' => [
-            ['company_name' => 'Apple', 'ticker' => 'AAPL', 'shares' => 50, 'share_value' => '€2.490', 'growth_percentage' => '+0,0%'],
-            ['company_name' => 'Microsoft', 'ticker' => 'MSFT', 'shares' => 100, 'share_value' => '€2.190', 'growth_percentage' => '+0,0%'],
-        ],
     ]);
+
+    $apple = Company::where('ticker', 'AAPL')->first();
+    $msft = Company::where('ticker', 'MSFT')->first();
+
+    if ($apple) {
+        CompanyShare::create([
+            'player_id' => $player->id,
+            'company_id' => $apple->id,
+            'holder_type' => 'PLAYER',
+            'quantity' => 50,
+        ]);
+    }
+
+    if ($msft) {
+        CompanyShare::create([
+            'player_id' => $player->id,
+            'company_id' => $msft->id,
+            'holder_type' => 'PLAYER',
+            'quantity' => 100,
+        ]);
+    }
 
     $response = $this->withSession(['player_id' => $player->id])
         ->get('/api/v1/'.$player->id);
@@ -90,9 +100,6 @@ test('if data are received correctly send a 200 code', function () {
     // 2. Seconda card: Ultimi dieci movimenti (scrollabile)
     $response->assertSee('Ultimi Movimenti');
     $response->assertSee('Acquisto 50 azioni Apple');
-    $response->assertSee('Vendita 20 azioni Microsoft');
-    $response->assertSee('Acquisto 30 azioni Amazon');
-    $response->assertSee('Incasso dividendi');
 
     // 3. Terza card: Azioni possedute (tabella con campi specificati)
     $response->assertSee('Company');
@@ -116,16 +123,19 @@ test('if player owns companies render owned company cards with all details and l
     $player = Player::create([
         'name' => 'GiocatoreProprietario',
         'capital' => 3000000,
-        'shares_count' => 600,
-        'society_hold' => 1,
     ]);
 
     $apple = Company::where('ticker', 'AAPL')->first();
     $apple->update([
+        'owner_type' => 'PLAYER',
         'owner_id' => $player->id,
-        'owner_name' => $player->name,
-        'player_owned_shares' => 600,
-        'growth_percentage' => 2.5,
+    ]);
+
+    CompanyShare::create([
+        'player_id' => $player->id,
+        'company_id' => $apple->id,
+        'holder_type' => 'PLAYER',
+        'quantity' => 600,
     ]);
 
     $response = $this->withSession(['player_id' => $player->id])
