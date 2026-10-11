@@ -179,7 +179,6 @@ Implements the ranking page where the player can see the situation of other play
     * third field the total capital
     * fourth field the total shares owned
 
-
 ## Refactoring
 
 **Goal 1:**
