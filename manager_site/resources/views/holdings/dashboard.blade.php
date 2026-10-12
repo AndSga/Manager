@@ -252,8 +252,8 @@
         <h1>Manager Live</h1>
         <div class="nav-links">
             <a href="/dashboard" class="btn-nav">Dashboard</a>
-            <a href="/api/v1/CompaniesDashboard" class="btn-nav">Mercato</a>
-            <a href="/api/v1/{{ $player->id }}" class="btn-nav">Portafoglio</a>
+            <a href="/CompaniesDashboard" class="btn-nav">Mercato</a>
+            <a href="/players/{{ $player->id }}" class="btn-nav">Portafoglio</a>
             <div class="player-badge">
                 Giocatore: <strong>{{ $player->name }}</strong>
             </div>
@@ -269,7 +269,7 @@
         @if(count($holdings) > 0)
             <div class="holdings-vertical-list">
                 @foreach($holdings as $holding)
-                    <a href="/api/v1/{{ $player->id }}/holdings/{{ $holding['id'] }}" class="holding-card">
+                    <a href="/players/{{ $player->id }}/holdings/{{ $holding['id'] }}" class="holding-card">
                         <div class="holding-card-header">
                             <span class="holding-name">
                                 <span>&#128188;</span>

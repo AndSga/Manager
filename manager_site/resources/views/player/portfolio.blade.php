@@ -403,7 +403,7 @@
         </div>
         <div class="nav-links">
             <a href="/dashboard" class="btn-nav">Dashboard</a>
-            <a href="/api/v1/CompaniesDashboard" class="btn-nav">Mercato</a>
+            <a href="/CompaniesDashboard" class="btn-nav">Mercato</a>
             <div class="player-badge">
                 Giocatore: <strong>{{ $player->name }}</strong>
             </div>
@@ -528,7 +528,7 @@
                 <h2 class="section-subtitle">Società Possedute ({{ count($ownedCompanies) }})</h2>
                 <div class="owned-companies-grid">
                     @foreach($ownedCompanies as $company)
-                        <a href="/api/v1/CompaniesDashboard/{{ $company['id'] }}" class="owned-company-card">
+                        <a href="/CompaniesDashboard/{{ $company['id'] }}" class="owned-company-card">
                             <div class="owned-company-header">
                                 <div class="owned-company-title">
                                     {{ $company['name'] }}

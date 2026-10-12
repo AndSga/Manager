@@ -5,7 +5,7 @@ use App\Models\CompanyShare;
 use App\Models\Player;
 
 test('if the player is not register send 401 code', function () {
-    $response = $this->get('/api/v1/ranking');
+    $response = $this->get('/ranking');
 
     $response->assertStatus(401);
     $response->assertHeader('Location', '/');
@@ -19,21 +19,21 @@ test('if data are not correct send a 400 code', function () {
 
     // Stringa 'invalid' passata come parametro di route
     $responseInvalid = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/ranking/invalid');
+        ->get('/ranking/invalid');
 
     $responseInvalid->assertStatus(400);
     $responseInvalid->assertHeader('Location', '/dashboard');
 
     // Valore zero o negativo passato come parametro
     $responseZero = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/ranking/0');
+        ->get('/ranking/0');
 
     $responseZero->assertStatus(400);
     $responseZero->assertHeader('Location', '/dashboard');
 
     // Query parameter con valore non valido
     $responseQuery = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/ranking?turn=-1');
+        ->get('/ranking?turn=-1');
 
     $responseQuery->assertStatus(400);
     $responseQuery->assertHeader('Location', '/dashboard');
@@ -47,7 +47,7 @@ test('if the page not exists send 404 code', function () {
 
     // Richiesta di pagina o turno inesistente
     $response = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/ranking/999999');
+        ->get('/ranking/999999');
 
     $response->assertStatus(404);
     $response->assertHeader('Location', '/dashboard');
@@ -97,7 +97,7 @@ test('if data are received correctly send a 200 code', function () {
     ]);
 
     $response = $this->withSession(['player_id' => $player1->id])
-        ->get('/api/v1/ranking');
+        ->get('/ranking');
 
     $response->assertStatus(200);
     $response->assertViewIs('ranking');

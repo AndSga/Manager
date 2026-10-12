@@ -4,16 +4,22 @@ namespace App\Http\Controllers;
 
 use App\Models\Company;
 use App\Models\CompanyShare;
+use App\Models\GameEvent;
+use App\Models\Holding;
+use App\Models\HoldingMember;
+use App\Models\Notification;
 use App\Models\Player;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class BuySharesController extends Controller
 {
     /**
-     * Handle buying shares from the system.
+     * Handle invokable purchase request.
      */
     public function __invoke(Request $request, mixed $player_id = null): RedirectResponse|JsonResponse|Response
     {
@@ -21,7 +27,7 @@ class BuySharesController extends Controller
     }
 
     /**
-     * Process purchasing shares for the active player.
+     * Process purchasing shares (from System or via BUY_REQUEST to other players/holdings).
      */
     public function buy(Request $request, mixed $player_id = null): RedirectResponse|JsonResponse|Response
     {
@@ -29,88 +35,263 @@ class BuySharesController extends Controller
         $activePlayer = $this->resolveActivePlayer($request);
 
         if (! $activePlayer instanceof Player) {
+            if ($request->wantsJson()) {
+                return response()->json(['message' => 'Player not registered'], 401, [
+                    'Location' => '/',
+                ]);
+            }
+
             return response('Player not registered', 401, [
                 'Location' => '/',
             ]);
         }
 
-        if ($player_id === null) {
-            $player_id = $activePlayer->id;
-        }
+        // 2. Parse buyer actor: Player or Holding
+        $buyerType = strtoupper((string) ($request->input('buyer_type') ?? 'PLAYER'));
+        $buyerId = $request->input('buyer_id');
 
-        // 2. Validate player_id
-        if (! is_numeric($player_id) || (int) $player_id <= 0 || (string) (int) $player_id !== (string) $player_id) {
-            return response('Shares movement data not found', 400, [
-                'Location' => '/dashboard',
-            ]);
-        }
+        $buyerActor = $activePlayer;
 
-        // 3. Find player or 404
-        $player = Player::find((int) $player_id);
+        if ($buyerType === 'HOLDING') {
+            $holdingId = (int) ($buyerId ?? $request->input('holding_id'));
+            $holding = Holding::find($holdingId);
 
-        if (! $player instanceof Player) {
-            return response('Page not found', 404, [
-                'Location' => '/dashboard',
-            ]);
-        }
-
-        // 4. Validate input
-        $companyId = $request->input('company_id');
-        $shares = (int) $request->input('shares', 0);
-
-        if (! is_numeric($companyId) || (int) $companyId <= 0 || $shares <= 0) {
-            return response('Dati operazione non validi', 400, [
-                'Location' => "/api/v1/{$player->id}/SharesMovement",
-            ]);
-        }
-
-        $company = Company::find((int) $companyId);
-        if (! $company instanceof Company) {
-            return response('Azienda non trovata', 404, [
-                'Location' => "/api/v1/{$player->id}/SharesMovement",
-            ]);
-        }
-
-        $totalCost = $shares * (float) $company->shares_value;
-
-        if ((float) $player->capital < $totalCost) {
-            if ($request->wantsJson()) {
-                return response()->json(['error' => 'Capitale insufficiente per completare l\'acquisto'], 422);
+            if (! $holding instanceof Holding) {
+                return $this->errorResponse($request, 'Holding non trovata', 400);
             }
 
-            return redirect()->to("/api/v1/{$player->id}/SharesMovement")->with('error', 'Capitale insufficiente');
+            // Check membership and majority rights (REQ-F06 / REQ-F07)
+            $membership = HoldingMember::where('holding_id', $holding->id)
+                ->where('player_id', $activePlayer->id)
+                ->first();
+
+            if (! $membership) {
+                return $this->errorResponse($request, 'Non sei membro della holding selezionata', 403);
+            }
+
+            $maxOther = HoldingMember::where('holding_id', $holding->id)
+                ->where('player_id', '!=', $activePlayer->id)
+                ->max('own_percentage') ?? 0.0;
+
+            if ((float) $membership->own_percentage < (float) $maxOther) {
+                return $this->errorResponse($request, 'I soci di minoranza non possono effettuare acquisti per conto della holding', 403);
+            }
+
+            $buyerActor = $holding;
         }
 
-        // 5. Execute transaction
-        $player->capital = (float) $player->capital - $totalCost;
-        $player->save();
+        // 3. Parse and validate company
+        $companyId = $request->input('company_id');
+        $company = is_numeric($companyId) ? Company::find((int) $companyId) : null;
 
-        /** @var CompanyShare $shareRecord */
-        $shareRecord = CompanyShare::firstOrNew([
-            'player_id' => $player->id,
-            'company_id' => $company->id,
-            'holder_type' => 'PLAYER',
+        if (! $company instanceof Company) {
+            return $this->errorResponse($request, 'Azienda non trovata', 400);
+        }
+
+        // 4. Parse quantity and price
+        $quantity = (int) ($request->input('quantity') ?? $request->input('shares', 0));
+        if ($quantity <= 0) {
+            return $this->errorResponse($request, 'Quantità di azioni non valida', 400);
+        }
+
+        // Determine seller type and target
+        $sellerType = strtoupper((string) ($request->input('seller_type') ?? ''));
+        $target = $request->input('target') ?? $request->input('seller');
+        $sellerId = $request->input('seller_id');
+
+        $isSystem = false;
+        if ($sellerType === 'COMPANY' || $sellerType === 'SYSTEM' || $target === 'system' || empty($sellerType) && empty($sellerId)) {
+            $isSystem = true;
+        }
+
+        // 5. Flow A: Purchase directly from SYSTEM
+        if ($isSystem) {
+            $price = (float) $company->shares_value;
+            $totalCost = $quantity * $price;
+
+            // Check buyer capital
+            if ((float) $buyerActor->capital < $totalCost) {
+                return $this->errorResponse($request, 'Capitale insufficiente per completare l\'acquisto', 400);
+            }
+
+            // Check available system shares
+            if ((int) $company->available_system_shares < $quantity) {
+                return $this->errorResponse($request, "Azioni disponibili sul sistema insufficienti (disponibili: {$company->available_system_shares})", 400);
+            }
+
+            // Execute transaction
+            DB::transaction(function () use ($buyerActor, $company, $quantity, $totalCost) {
+                // Deduct capital
+                $buyerActor->decrement('capital', $totalCost);
+
+                // Deduct system shares
+                $company->decrement('available_system_shares', $quantity);
+
+                // Add shares to buyer
+                if ($buyerActor instanceof Player) {
+                    $share = CompanyShare::firstOrCreate(
+                        ['player_id' => $buyerActor->id, 'company_id' => $company->id],
+                        ['holder_type' => 'PLAYER', 'quantity' => 0]
+                    );
+                    $share->increment('quantity', $quantity);
+                } elseif ($buyerActor instanceof Holding) {
+                    $share = CompanyShare::firstOrCreate(
+                        ['holding_id' => $buyerActor->id, 'company_id' => $company->id],
+                        ['holder_type' => 'HOLDING', 'quantity' => 0]
+                    );
+                    $share->increment('quantity', $quantity);
+                }
+
+                // Log game event
+                if (Schema::hasTable('game_events')) {
+                    GameEvent::create([
+                        'game_id' => $company->game_id ?? $buyerActor->game_id,
+                        'turn_number' => 1,
+                        'title' => 'Acquisto Azioni dal Sistema',
+                        'body' => "{$buyerActor->name} ha acquistato {$quantity} azioni di {$company->name} dal sistema al prezzo di €".number_format($company->shares_value, 2, ',', '.').'.',
+                    ]);
+                }
+            });
+
+            $redirectUrl = $this->resolveRedirectUrl($request, $activePlayer);
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => "Acquistate {$quantity} azioni di {$company->name}",
+                    'capital' => $buyerActor->fresh()->capital,
+                    'available_shares' => $company->fresh()->available_system_shares,
+                ], 303, ['Location' => $redirectUrl]);
+            }
+
+            return redirect($redirectUrl, 303)->with('success', "Acquistate {$quantity} azioni di {$company->name} con successo.");
+        }
+
+        // 6. Flow B: Purchase from another PLAYER or HOLDING (Sends BUY_REQUEST notification)
+        $priceInput = $request->input('price');
+        $price = is_numeric($priceInput) && (float) $priceInput > 0
+            ? (float) $priceInput
+            : (float) $company->shares_value;
+
+        $totalCost = $quantity * $price;
+
+        // Check buyer capital
+        if ((float) $buyerActor->capital < $totalCost) {
+            return $this->errorResponse($request, 'Capitale insufficiente per inviare la richiesta di acquisto', 400);
+        }
+
+        // Resolve seller actor
+        $sellerActor = null;
+        if ($sellerType === 'HOLDING') {
+            $sellerActor = Holding::find((int) $sellerId);
+        } else {
+            $sellerActor = Player::find((int) $sellerId);
+            $sellerType = 'PLAYER';
+        }
+
+        if (! $sellerActor) {
+            return $this->errorResponse($request, 'Venditore selezionato non trovato', 400);
+        }
+
+        if ($sellerType === 'PLAYER' && $buyerActor instanceof Player && $sellerActor->id === $buyerActor->id) {
+            return $this->errorResponse($request, 'Non puoi inviare una richiesta di acquisto a te stesso', 400);
+        }
+
+        // Verify seller has sufficient shares
+        $sellerShare = null;
+        if ($sellerActor instanceof Player) {
+            $sellerShare = CompanyShare::where('player_id', $sellerActor->id)->where('company_id', $company->id)->first();
+        } else {
+            $sellerShare = CompanyShare::where('holding_id', $sellerActor->id)->where('company_id', $company->id)->first();
+        }
+
+        if (! $sellerShare || (int) $sellerShare->quantity < $quantity) {
+            return $this->errorResponse($request, "Il venditore selezionato non possiede {$quantity} azioni di {$company->name}", 400);
+        }
+
+        // Create BUY_REQUEST notification
+        $buyerMorph = ($buyerActor instanceof Holding) ? 'HOLDING' : 'PLAYER';
+        $sellerMorph = ($sellerActor instanceof Holding) ? 'HOLDING' : 'PLAYER';
+
+        $notification = Notification::create([
+            'game_id' => $company->game_id ?? $activePlayer->game_id,
+            'turn_number' => 1,
+            'type' => Notification::TYPE_BUY_REQUEST,
+            'sender_type' => $buyerMorph,
+            'sender_id' => $buyerActor->id,
+            'receiver_type' => $sellerMorph,
+            'receiver_id' => $sellerActor->id,
+            'status' => Notification::STATUS_PENDING,
+            'title' => "Richiesta di acquisto: {$quantity} quote {$company->name}",
+            'details' => [
+                'company_id' => $company->id,
+                'company_name' => $company->name,
+                'quantity' => $quantity,
+                'price' => $price,
+                'total_price' => $totalCost,
+                'sender_id' => $buyerActor->id,
+                'receiver_id' => $sellerActor->id,
+            ],
         ]);
 
-        $shareRecord->quantity = (int) $shareRecord->quantity + $shares;
-        $shareRecord->save();
+        $redirectUrl = $this->resolveRedirectUrl($request, $activePlayer);
 
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => "Acquistate {$shares} azioni di {$company->name}",
-                'capital' => $player->capital,
-                'shares' => $shareRecord->quantity,
+                'message' => "Richiesta di acquisto per {$quantity} azioni di {$company->name} inviata a {$sellerActor->name}",
+                'notification' => $notification,
+            ], 303, ['Location' => $redirectUrl]);
+        }
+
+        return redirect($redirectUrl, 303)->with('success', "Richiesta di acquisto per {$quantity} azioni inviata con successo.");
+    }
+
+    /**
+     * Resolve appropriate redirect target.
+     */
+    protected function resolveRedirectUrl(Request $request, Player $player): string
+    {
+        if ($request->is('*SharesMovement*')) {
+            return "/{$player->id}/SharesMovement";
+        }
+
+        return '/operations';
+    }
+
+    /**
+     * Return error response compliant with OpenAPI specs.
+     */
+    protected function errorResponse(Request $request, string $message, int $statusCode): JsonResponse|RedirectResponse|Response
+    {
+        $activePlayer = $this->resolveActivePlayer($request);
+        $redirectUrl = $activePlayer ? $this->resolveRedirectUrl($request, $activePlayer) : '/operations';
+
+        if ($request->wantsJson()) {
+            return response()->json(['message' => $message, 'error' => $message], $statusCode, [
+                'Location' => $statusCode === 401 ? '/' : $redirectUrl,
             ]);
         }
 
-        return redirect()->to("/api/v1/{$player->id}/SharesMovement")->with('success', "Acquistate {$shares} azioni di {$company->name}");
+        if ($statusCode === 401) {
+            return response($message, $statusCode, [
+                'Location' => '/',
+            ]);
+        }
+
+        if ($statusCode === 403) {
+            return response($message, $statusCode, [
+                'Location' => $redirectUrl,
+            ]);
+        }
+
+        return redirect($redirectUrl, 303)->with('error', $message);
     }
 
     /**
      * Resolve the active authenticated player from session or headers/query.
      */
-    private function resolveActivePlayer(Request $request): ?Player
+    protected function resolveActivePlayer(Request $request): ?Player
     {
         $playerId = null;
 

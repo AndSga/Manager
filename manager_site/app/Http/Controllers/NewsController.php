@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\GameEvent;
+use App\Models\Notification;
 use App\Models\Player;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -13,7 +15,7 @@ use Illuminate\View\View;
 class NewsController extends Controller
 {
     /**
-     * In-memory / dynamic event registry for mock events when table is not present.
+     * In-memory event registry for dynamic mock events (useful for tests).
      *
      * @var list<array{id: int|string, title: string, description: string, category?: string, timestamp?: string, created_at?: string}>
      */
@@ -48,7 +50,7 @@ class NewsController extends Controller
     }
 
     /**
-     * Display the list of news and events.
+     * Display the list of news (events and notifications).
      */
     public function index(Request $request): View|Response
     {
@@ -61,115 +63,221 @@ class NewsController extends Controller
             ]);
         }
 
-        // 2. Extract news / events (last arrived first)
+        // 2. Extract news events (game_events table & mock events)
         $events = $this->fetchEvents();
+
+        // 3. Extract notifications filtered for active player
+        $notifications = $this->fetchNotificationsForPlayer($activePlayer);
+
+        // 4. Combine into a unified feed of news items
+        $feed = array_merge($events, $notifications);
+
+        // Sort descending by timestamp / id (LIFO: last arrived, first shown)
+        usort($feed, function ($a, $b) {
+            $timeA = strtotime((string) ($a['timestamp'] ?? '')) ?: 0;
+            $timeB = strtotime((string) ($b['timestamp'] ?? '')) ?: 0;
+            if ($timeA === $timeB) {
+                return ((int) ($b['raw_id'] ?? 0)) <=> ((int) ($a['raw_id'] ?? 0));
+            }
+
+            return $timeB <=> $timeA;
+        });
+
+        // 5. Apply filters if requested via query parameters
+        $filterType = $request->query('type', 'all'); // 'all', 'event', 'notification'
+        $filterNotifType = $request->query('notif_type', 'all'); // 'all', 'BUY_REQUEST', 'SELL_PROPOSAL'
+
+        $filteredFeed = array_filter($feed, function ($item) use ($filterType, $filterNotifType) {
+            if ($filterType !== 'all' && $item['item_type'] !== $filterType) {
+                return false;
+            }
+            if ($filterNotifType !== 'all') {
+                if ($item['item_type'] !== 'notification' || ($item['notif_type'] ?? '') !== $filterNotifType) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
 
         return response()->view('news', [
             'player' => $activePlayer,
+            'feed' => array_values($filteredFeed),
             'events' => $events,
+            'notifications' => $notifications,
+            'filterType' => $filterType,
+            'filterNotifType' => $filterNotifType,
         ], 200, [
             'Content-Type' => 'text/html',
         ]);
     }
 
     /**
-     * Fetch news events ordered latest first (LIFO).
+     * Fetch news events from game_events and events tables, plus mock events.
      *
-     * @return list<array{id: int|string, title: string, description: string, category: string, formatted_date: string, timestamp: string}>
+     * @return list<array<string, mixed>>
      */
     protected function fetchEvents(): array
     {
-        /** @var list<array{id: int|string, title: string, description: string, category: string, formatted_date: string, timestamp: string}> $result */
         $result = [];
 
-        // 1. Check if an events or game_events table exists in the database
+        // 1. Fetch from game_events table if present
+        if (Schema::hasTable('game_events')) {
+            $gameEvents = GameEvent::orderBy('id', 'desc')->get();
+            foreach ($gameEvents as $ev) {
+                $date = $ev->created_at ? $ev->created_at->format('d/m/Y H:i') : now()->format('d/m/Y H:i');
+                $result[] = [
+                    'id' => 'event_'.$ev->id,
+                    'raw_id' => $ev->id,
+                    'item_type' => 'event',
+                    'title' => $ev->title,
+                    'description' => $ev->body,
+                    'category' => 'Evento',
+                    'is_clickable' => false,
+                    'formatted_date' => $date,
+                    'timestamp' => (string) ($ev->created_at ?? now()->toDateTimeString()),
+                ];
+            }
+        }
+
+        // 2. Fetch from legacy events table if present
         if (Schema::hasTable('events')) {
             $dbRows = DB::table('events')->orderBy('id', 'desc')->get();
             foreach ($dbRows as $row) {
                 $rowArray = (array) $row;
                 $date = isset($rowArray['created_at']) ? Carbon::parse((string) $rowArray['created_at'])->format('d/m/Y H:i') : now()->format('d/m/Y H:i');
                 $result[] = [
-                    'id' => $rowArray['id'] ?? uniqid(),
+                    'id' => 'event_legacy_'.($rowArray['id'] ?? uniqid()),
+                    'raw_id' => $rowArray['id'] ?? 0,
+                    'item_type' => 'event',
                     'title' => (string) ($rowArray['title'] ?? 'Notizia di Mercato'),
                     'description' => (string) ($rowArray['description'] ?? $rowArray['content'] ?? ''),
                     'category' => (string) ($rowArray['category'] ?? 'Notizia'),
-                    'formatted_date' => $date,
-                    'timestamp' => (string) ($rowArray['created_at'] ?? now()->toDateTimeString()),
-                ];
-            }
-        } elseif (Schema::hasTable('game_events')) {
-            $dbRows = DB::table('game_events')->orderBy('id', 'desc')->get();
-            foreach ($dbRows as $row) {
-                $rowArray = (array) $row;
-                $date = isset($rowArray['created_at']) ? Carbon::parse((string) $rowArray['created_at'])->format('d/m/Y H:i') : now()->format('d/m/Y H:i');
-                $result[] = [
-                    'id' => $rowArray['id'] ?? uniqid(),
-                    'title' => (string) ($rowArray['title'] ?? 'Evento di Gioco'),
-                    'description' => (string) ($rowArray['narrative'] ?? $rowArray['description'] ?? ''),
-                    'category' => (string) ($rowArray['category'] ?? 'Evento'),
+                    'is_clickable' => false,
                     'formatted_date' => $date,
                     'timestamp' => (string) ($rowArray['created_at'] ?? now()->toDateTimeString()),
                 ];
             }
         }
 
-        // 2. Prepend registered dynamic/mock events (latest first)
+        // 3. Prepend mock events (useful for tests)
         foreach (self::$mockEvents as $mock) {
             $date = isset($mock['timestamp']) ? Carbon::parse((string) $mock['timestamp'])->format('d/m/Y H:i') : now()->format('d/m/Y H:i');
             $result[] = [
-                'id' => $mock['id'],
+                'id' => 'mock_'.$mock['id'],
+                'raw_id' => $mock['id'],
+                'item_type' => 'event',
                 'title' => $mock['title'],
                 'description' => $mock['description'],
                 'category' => $mock['category'] ?? 'Mercato',
+                'is_clickable' => false,
                 'formatted_date' => $date,
                 'timestamp' => (string) ($mock['timestamp'] ?? now()->toDateTimeString()),
             ];
         }
 
-        // 3. Fallback baseline market events if no events exist yet
-        if (empty($result)) {
-            $baseline = [
-                [
-                    'id' => 3,
-                    'title' => 'Apertura Nuova Sessione di Mercato Live',
-                    'description' => 'I mercati azionari sono aperti. I giocatori possono negoziare quote delle migliori aziende globali, acquisire partecipazioni strategiche o costituire holding con altri soci.',
-                    'category' => 'Ufficiale',
-                    'formatted_date' => now()->format('d/m/Y H:i'),
-                    'timestamp' => now()->toDateTimeString(),
-                ],
-                [
-                    'id' => 2,
-                    'title' => 'Top Performance: Settore Tecnologico in Crescita',
-                    'description' => 'Le quotazioni delle aziende tecnologiche (Apple, Microsoft, Google) registrano volumi record. Le aziende leader mantengono la quota massima di mercato disponibile.',
-                    'category' => 'Mercato',
-                    'formatted_date' => now()->subMinutes(15)->format('d/m/Y H:i'),
-                    'timestamp' => now()->subMinutes(15)->toDateTimeString(),
-                ],
-                [
-                    'id' => 1,
-                    'title' => 'Incentivi per la Costituzione di Holding',
-                    'description' => 'La Commissione Finanziaria incentiva la costituzione di società di partecipazione (Holding). Due o più giocatori possono unire i capitali per acquisire il controllo di asset societari.',
-                    'category' => 'Regolamento',
-                    'formatted_date' => now()->subMinutes(30)->format('d/m/Y H:i'),
-                    'timestamp' => now()->subMinutes(30)->toDateTimeString(),
-                ],
-            ];
+        return $result;
+    }
 
-            return $baseline;
+    /**
+     * Fetch notifications filtered for the authenticated player:
+     * - Every player can see "SELL_PROPOSAL" notifications.
+     * - Only the receiver can see "BUY_REQUEST" notifications.
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected function fetchNotificationsForPlayer(Player $player): array
+    {
+        if (! Schema::hasTable('notifications')) {
+            return [];
         }
 
-        // Sort descending by timestamp / id (LIFO)
-        usort($result, function ($a, $b) {
-            $timeA = strtotime($a['timestamp']) ?: 0;
-            $timeB = strtotime($b['timestamp']) ?: 0;
-            if ($timeA === $timeB) {
-                return ((int) $b['id']) <=> ((int) $a['id']);
+        $holdingIds = $player->holdings()->pluck('holdings.id')->all();
+
+        // Query notifications
+        $query = Notification::query()->with(['sender', 'receiver']);
+
+        $notifications = $query->orderBy('id', 'desc')->get();
+
+        $visibleNotifications = [];
+
+        foreach ($notifications as $notif) {
+            $canSee = false;
+
+            if ($notif->type === Notification::TYPE_SELL_PROPOSAL) {
+                // Every player can see SELL_PROPOSAL
+                $canSee = true;
+            } elseif ($notif->type === Notification::TYPE_BUY_REQUEST) {
+                // Only the receiver can see BUY_REQUEST (or sender himself)
+                $isDirectReceiver = ($notif->receiver_type === 'PLAYER' || $notif->receiver_type === Player::class)
+                    && (int) $notif->receiver_id === (int) $player->id;
+
+                $isHoldingReceiver = ($notif->receiver_type === 'HOLDING' || $notif->receiver_type === \App\Models\Holding::class)
+                    && in_array((int) $notif->receiver_id, $holdingIds, true);
+
+                $isSender = ($notif->sender_type === 'PLAYER' || $notif->sender_type === Player::class)
+                    && (int) $notif->sender_id === (int) $player->id;
+
+                if ($isDirectReceiver || $isHoldingReceiver || $isSender) {
+                    $canSee = true;
+                }
+            } else {
+                $canSee = true;
             }
 
-            return $timeB <=> $timeA;
-        });
+            if (! $canSee) {
+                continue;
+            }
 
-        return $result;
+            $date = $notif->created_at ? $notif->created_at->format('d/m/Y H:i') : now()->format('d/m/Y H:i');
+
+            $senderName = $notif->sender ? ($notif->sender->name ?? 'Sistema') : 'Sistema';
+            $details = is_array($notif->details) ? $notif->details : [];
+
+            $visibleNotifications[] = [
+                'id' => 'notif_'.$notif->id,
+                'raw_id' => $notif->id,
+                'item_type' => 'notification',
+                'notif_type' => $notif->type,
+                'title' => $notif->title,
+                'description' => $this->buildNotificationDescription($notif),
+                'category' => 'Notifica',
+                'is_clickable' => true,
+                'formatted_date' => $date,
+                'timestamp' => (string) ($notif->created_at ?? now()->toDateTimeString()),
+                'status' => $notif->status,
+                'details' => $details,
+                'sender_name' => $senderName,
+                'receiver_type' => $notif->receiver_type,
+                'receiver_id' => $notif->receiver_id,
+                'can_respond' => app(NotificationController::class)->canPlayerRespond($player, $notif),
+                'notification_model' => $notif,
+            ];
+        }
+
+        return $visibleNotifications;
+    }
+
+    /**
+     * Generate user-friendly narrative description from notification attributes.
+     */
+    protected function buildNotificationDescription(Notification $notif): string
+    {
+        $details = is_array($notif->details) ? $notif->details : [];
+        $senderName = $notif->sender ? ($notif->sender->name ?? 'Un giocatore') : 'Un giocatore';
+        $shares = $details['quantity'] ?? $details['shares'] ?? 0;
+        $price = isset($details['price']) ? '€'.number_format((float) $details['price'], 0, ',', '.') : (isset($details['price_per_share']) ? '€'.number_format((float) $details['price_per_share'], 0, ',', '.') : 'prezzo di mercato');
+        $companyName = $details['company_name'] ?? (isset($details['company_id']) ? "Azienda #{$details['company_id']}" : 'azioni societarie');
+
+        if ($notif->type === Notification::TYPE_BUY_REQUEST) {
+            return "{$senderName} ha inviato una richiesta di acquisto per {$shares} quote di {$companyName} al prezzo di {$price} per quota. Clicca per visualizzare i dettagli e rispondere.";
+        }
+
+        if ($notif->type === Notification::TYPE_SELL_PROPOSAL) {
+            return "{$senderName} propone in vendita {$shares} quote di {$companyName} al prezzo di {$price} per quota sul mercato. Clicca per esaminare l'offerta.";
+        }
+
+        return "Notifica di mercato da {$senderName}. Clicca per visualizzare i dettagli.";
     }
 
     /**

@@ -4,13 +4,34 @@ info:
   version: 1.0.0
 
 paths:
-  /api/v1/registration:
+  /:
+    get:
+      summary: first view to register player and insert game code
+      responses:
+        '200':
+          description: Access HTML form
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /registration:
+    get:
+      summary: first view to register player and insert game code
+      responses:
+        '200':
+          description: Access HTML form
+          content:
+            text/html:
+              schema:
+                type: string
+
     post:
-      summary: Invia il nome del giocatore
+      summary: Register the player
       requestBody:
         required: true
         content:
-          application/json:
+          application/*:
             schema:
               $ref: "#/components/schemas/RegistrationRequest"
       responses:
@@ -18,14 +39,60 @@ paths:
           description: Giocatore registrato
           headers:
             Location:
-              description: URL pagina dashboard giocatore
+              description: URL waiting page
               schema:
                 type: string
-                example: "/dashboard"
+                example: "/playerLobby"
         '400':
           description: Dati non validi
 
-  /api/v1/dashboard:
+  /lobby:
+    get:
+      summary: main screen of a game.
+      responses:
+        '200':
+          description: game code and nicknames of registered players
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /lobby/start:
+    post:
+      summary: Starting the game
+      responses:
+        '303':
+          description: Main screen of the game
+          headers:
+            Location:
+              description: Main screen URL
+              schema:
+                type: string
+                example: "/mainPage"
+
+  /playerLobby:
+    get:
+      summary: section to wait every player will register
+      responses:
+        '200':
+          description: waiting room of the player
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /mainPage:
+    get:
+      summary: main page of the game, in the main screen
+      responses:
+        '200':
+          description: main page of the game
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /dashboard:
     get:
       summary: Aprire pagine con informazioni
       responses:
@@ -47,7 +114,7 @@ paths:
                 type: string
                 example: "/"
 
-  /api/v1/CompaniesDashboard:
+  /CompaniesDashboard:
     get:
       summary: Aprire pagine con informazioni sulle aziende
       responses:
@@ -69,7 +136,7 @@ paths:
                 type: string
                 example: "/"
 
-  /api/v1/CompaniesDashboard/{company}:
+  /CompaniesDashboard/{company}:
     get:
       summary: See every detail on the selected Company
       parameters:
@@ -113,7 +180,7 @@ paths:
                 type: string
                 example: "/CompaniesDashboard"
   
-  /api/v1/{player_id}:
+  /players/{player_id}:
     get:
       summary: See every detail on his portfolio
       parameters:
@@ -157,7 +224,7 @@ paths:
                 type: string
                 example: "/dashboard"
 
-  /api/v1/{player_id}/holdings:
+  /players/{player_id}/holdings:
     get:
       summary: See every detail on holdings of which he is a partiner
       parameters:
@@ -201,7 +268,7 @@ paths:
                 type: string
                 example: "/dashboard"
 
-  /api/v1/{player_id}/holdings/{holding_id}:
+  /players/{player_id}/holdings/{holding_id}:
     get:
       parameters:
         - name: player_id
@@ -251,7 +318,7 @@ paths:
                 type: string
                 example: "/dashboard"
   
-  /api/v1/news:
+  /news:
     get:
       summary: See every news or event
       responses:
@@ -287,7 +354,7 @@ paths:
                 type: string
                 example: "/dashboard"
   
-  /api/v1/ranking:
+  /ranking:
     get:
       summary: See the ranking
       responses:
@@ -323,15 +390,158 @@ paths:
                 type: string
                 example: "/dashboard"
 
+  /operations:
+    get:
+      summary: buy or sell shares
+      responses:
+        '200':
+          description: oprations page recovered successfully
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /operations/buying:
+    post:
+      summary: buying shares
+      requestBody:
+        required: true
+        content:
+          '*/*':
+            schema:
+              $ref: "#/components/schemas/BuyObject"
+      responses:
+        '303':
+          description: purchase done correctly
+          headers:
+            Location:
+              description: redirecting to operations page
+              schema:
+                type: string
+        '400':
+          description: capital insufficient
+          headers:
+            Location:
+              description: redirecting to the operations page
+              schema:
+                type: string
+        '401':
+          description: player not registered
+          headers:
+            Location:
+              description: redirecting to registration page
+              schema:
+                type: string
+  
+  /operations/selling:
+    post:
+      summary: selling shares
+      requestBody:
+        required: true
+        content:
+          '*/*':
+            schema:
+              $ref: "#/components/schemas/SellObject"
+      responses:
+        '303':
+          description: sale done correctly
+          headers:
+            Location:
+              description: redirecting to operations page
+              schema:
+                type: string
+        '400':
+          description: insufficient shares
+          headers:
+            Location:
+              description: redirecting to the operations page
+              schema:
+                type: string
+        '401':
+          description: player not registered
+          headers:
+            Location:
+              description: redirecting to registration page
+              schema:
+                type: string
+
 components:
   schemas:
     RegistrationRequest:
       type: object
       required:
         - name
+        - game_code
       properties:
         name:
           type: string
           minLength: 3
           maxLength: 30
           example: "MarioRossi"
+        game_code:
+          type: string
+          minLength: 6
+          maxLength: 6
+          example: "123456"
+
+    BuyObject:
+      type: object
+      required:
+        - seller_id
+        - seller_type
+        - buyer_type
+        - company_id
+        - quantity
+        - price
+      properties:
+        seller_id:
+          description: Id of who is selling (company or player or holding)
+          type: integer
+        seller_type:
+          description: enum of [PLAYER, HOLDING, COMPANY]
+          type: string
+        buyer_type:
+          description: enum of [PLAYER, HOLDING, COMPANY]
+          type: string
+        company_id:
+          description: Id of the company whose shares are buying
+          nullable: true
+          type: integer
+        quantity:
+          description: quantity of shares buyed
+          type: integer
+        price:
+          description: price of a single share
+          type: number
+          format: float
+
+    SellObject:
+      type: object
+      required:
+        - seller_type
+        - buyer_id
+        - buyer_type
+        - company_id
+        - quantity
+        - price
+      properties:
+        seller_type:
+          description: enum of [PLAYER, HOLDING, COMPANY]
+          type: string
+        buyer_id:
+          description: Id of who is buying (company or player or holding)
+          type: integer
+        buyer_type:
+          description: enum of [PLAYER, HOLDING, COMPANY]
+          type: string
+        company_id:
+          description: Id of the company whose shares are selling
+          nullable: true
+          type: integer
+        quantity:
+          description: quantity of shares sold
+          type: integer
+        price:
+          description: price of a single share
+          type: number
+          format: float

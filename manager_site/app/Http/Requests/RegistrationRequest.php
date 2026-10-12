@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Game;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
@@ -24,8 +25,11 @@ class RegistrationRequest extends FormRequest
      */
     public function rules(): array
     {
+        //$game = Game::get('code')->where('code', )
+
         return [
             'name' => ['required', 'string', 'min:3', 'max:30'],
+            'game_code' => ['required', 'min:6', 'max:6', 'exists:games,code'],
         ];
     }
 
@@ -41,13 +45,17 @@ class RegistrationRequest extends FormRequest
             'name.string' => 'Il nome deve essere una stringa.',
             'name.min' => 'Il nome deve contenere almeno :min caratteri.',
             'name.max' => 'Il nome non può superare i :max caratteri.',
+            'game_code.required' => 'Il codice è obbligatorio.',
+            'game_code.min' => 'Il codice deve contenere almeno :min caratteri.',
+            'game_code.max' => 'Il codice non può superare i :max caratteri.',
+            'game_code.exists' => 'Il codice inserito non esiste.',
         ];
     }
 
     /**
      * Handle a failed validation attempt.
      *
-     * Returns HTTP 400 as required by OpenAPI spec (POST /api/v1/registration).
+     * Returns HTTP 400 as required by OpenAPI spec (POST /registration).
      */
     protected function failedValidation(Validator $validator): void
     {

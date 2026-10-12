@@ -105,3 +105,33 @@
 * timestamps
 
 **Info:** (company_id, turn_number) unique
+
+## Table 8 - game_events
+
+**Description:** history of game events
+
+**Attributes:**
+
+* id - pk
+* game_id - FK to 'games'
+* turn_number - integer, not null, default 1
+* title - varchar(50), not null
+* body - text, not null
+* timestamps
+
+## Table 9 - notifications
+
+**Description:** history of notifications
+
+**Attributes:**
+
+* id - pk
+* game_id - FK to 'games'
+* turn_number - integer, not null, default 1
+* type - (BUY_REQUEST, SELL_PROPOSAL)
+* sender - morph, FK from 'players' and 'holders'
+* receiver - morph, FK from 'players' and 'holders', nullable
+* status - (PENDING, ACCEPTED, REJECTED, CANCELLED)
+* title - varchar(50), not null
+* details - JSON, not null
+* timestamps

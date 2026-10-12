@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\RegistrationRequest;
+use App\Models\Game;
 use App\Models\Player;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class RegistrationController extends Controller
@@ -18,18 +20,38 @@ class RegistrationController extends Controller
     }
 
     /**
-     * Registra il nuovo giocatore e risponde con status 303 e redirect verso la route /dashboard.
+     * Registra il nuovo giocatore e risponde con status 303 e redirect verso /playerLobby.
      */
     public function register(RegistrationRequest $request): RedirectResponse
     {
-        $player = Player::where('name', $request->validated('name'))->first() ?? Player::create($request->validated());
+        $game = Game::where('code', (string) $request->validated('game_code'))->first();
+
+        if (! $game || $game->status !== 'LOBBY') {
+            throw ValidationException::withMessages([
+                'game_code' => 'Codice non valido o partita già avviata.',
+            ]);
+        }
+
+        if ($game->players()->count() >= 15) {
+            throw ValidationException::withMessages([
+                'game_code' => 'La lobby è piena (massimo 15 giocatori).',
+            ]);
+        }
+
+        $player = Player::create([
+            'game_id' => $game->id,
+            'name' => $request->validated('name'),
+            'capital' => 1250000,
+            'nova_tokens' => 0,
+        ]);
 
         if ($request->hasSession()) {
+            $request->session()->put('game_id', $game->id);
             $request->session()->put('player_id', $player->id);
             $request->session()->put('player_name', $player->name);
         }
 
-        return redirect('/dashboard', 303);
+        return redirect('/playerLobby', 303);
     }
 
     /**

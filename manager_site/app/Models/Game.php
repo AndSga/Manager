@@ -67,4 +67,20 @@ class Game extends Model
     {
         return $this->hasMany(Holding::class);
     }
+
+    /**
+     * @return HasMany<GameEvent, $this>
+     */
+    public function gameEvents(): HasMany
+    {
+        return $this->hasMany(GameEvent::class);
+    }
+
+    /**
+     * @return HasMany<Notification, $this>
+     */
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(Notification::class);
+    }
 }

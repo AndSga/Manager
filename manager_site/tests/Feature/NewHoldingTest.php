@@ -4,19 +4,19 @@ use App\Models\Holding;
 use App\Models\HoldingMember;
 use App\Models\Player;
 
-test('unregistered or unauthenticated player cannot access GET /api/v1/{player_id}/NewHolding and receives 401 with location header', function () {
+test('unregistered or unauthenticated player cannot access GET /{player_id}/NewHolding and receives 401 with location header', function () {
     $player = Player::create([
         'name' => 'MarioRossi',
         'capital' => 1250000,
     ]);
 
-    $response = $this->get('/api/v1/'.$player->id.'/NewHolding');
+    $response = $this->get('/'.$player->id.'/NewHolding');
 
     $response->assertStatus(401);
     $response->assertHeader('Location', '/');
 });
 
-test('invalid player_id on GET /api/v1/{player_id}/NewHolding returns 400 with location header', function () {
+test('invalid player_id on GET /{player_id}/NewHolding returns 400 with location header', function () {
     $player = Player::create([
         'name' => 'MarioRossi',
         'capital' => 1250000,
@@ -24,40 +24,40 @@ test('invalid player_id on GET /api/v1/{player_id}/NewHolding returns 400 with l
 
     // Non-numeric string
     $responseInvalid = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/invalid/NewHolding');
+        ->get('/invalid/NewHolding');
 
     $responseInvalid->assertStatus(400);
     $responseInvalid->assertHeader('Location', '/dashboard');
 
     // Non-positive integer (zero)
     $responseZero = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/0/NewHolding');
+        ->get('/0/NewHolding');
 
     $responseZero->assertStatus(400);
     $responseZero->assertHeader('Location', '/dashboard');
 
     // Negative integer
     $responseNegative = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/-5/NewHolding');
+        ->get('/-5/NewHolding');
 
     $responseNegative->assertStatus(400);
     $responseNegative->assertHeader('Location', '/dashboard');
 });
 
-test('non-existent player on GET /api/v1/{player_id}/NewHolding returns 404 with location header', function () {
+test('non-existent player on GET /{player_id}/NewHolding returns 404 with location header', function () {
     $player = Player::create([
         'name' => 'MarioRossi',
         'capital' => 1250000,
     ]);
 
     $response = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/999999/NewHolding');
+        ->get('/999999/NewHolding');
 
     $response->assertStatus(404);
     $response->assertHeader('Location', '/dashboard');
 });
 
-test('registered player can access GET /api/v1/{player_id}/NewHolding and renders form with all required fields', function () {
+test('registered player can access GET /{player_id}/NewHolding and renders form with all required fields', function () {
     $player1 = Player::create([
         'name' => 'MarioRossi',
         'capital' => 1250000,
@@ -69,7 +69,7 @@ test('registered player can access GET /api/v1/{player_id}/NewHolding and render
     ]);
 
     $response = $this->withSession(['player_id' => $player1->id])
-        ->get('/api/v1/'.$player1->id.'/NewHolding');
+        ->get('/'.$player1->id.'/NewHolding');
 
     $response->assertOk();
     $response->assertHeader('Content-Type', 'text/html; charset=UTF-8');
@@ -103,7 +103,7 @@ test('registered player can access GET /api/v1/{player_id}/NewHolding and render
     $response->assertSee('Conferma Movimento');
 });
 
-test('players can create a new holding together via POST /api/v1/{player_id}/NewHolding', function () {
+test('players can create a new holding together via POST /{player_id}/NewHolding', function () {
     $founder = Player::create([
         'name' => 'Andrea',
         'capital' => 500000,
@@ -115,14 +115,14 @@ test('players can create a new holding together via POST /api/v1/{player_id}/New
     ]);
 
     $response = $this->withSession(['player_id' => $founder->id])
-        ->post('/api/v1/'.$founder->id.'/NewHolding', [
+        ->post('/'.$founder->id.'/NewHolding', [
             'name' => 'Alpha Holding',
             'partner' => (string) $partner->id,
             'player_capital' => 150000,
             'partner_capital' => 100000,
         ]);
 
-    $response->assertRedirect('/api/v1/'.$founder->id.'/NewHolding');
+    $response->assertRedirect('/'.$founder->id.'/NewHolding');
 
     $founder->refresh();
     $partner->refresh();
@@ -145,21 +145,21 @@ test('players can create a new holding together via POST /api/v1/{player_id}/New
     expect((float) $partnerMember->own_percentage)->toEqual(40.0);
 });
 
-test('player can create a holding with the System via POST /api/v1/{player_id}/NewHolding', function () {
+test('player can create a holding with the System via POST /{player_id}/NewHolding', function () {
     $founder = Player::create([
         'name' => 'SoloPlayer',
         'capital' => 1000000,
     ]);
 
     $response = $this->withSession(['player_id' => $founder->id])
-        ->post('/api/v1/'.$founder->id.'/NewHolding', [
+        ->post('/'.$founder->id.'/NewHolding', [
             'name' => 'Beta Holding',
             'partner' => 'system',
             'player_capital' => 200000,
             'partner_capital' => 100000,
         ]);
 
-    $response->assertRedirect('/api/v1/'.$founder->id.'/NewHolding');
+    $response->assertRedirect('/'.$founder->id.'/NewHolding');
 
     $founder->refresh();
     expect((float) $founder->capital)->toEqual(800000.0);

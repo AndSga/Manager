@@ -295,7 +295,7 @@
 <body>
     <header class="header">
         <div class="nav-links">
-            <a href="/api/v1/CompaniesDashboard" class="btn-nav">&larr; Lista Aziende</a>
+            <a href="/CompaniesDashboard" class="btn-nav">&larr; Lista Aziende</a>
             <a href="/dashboard" class="btn-nav">Dashboard</a>
         </div>
         <div class="player-badge">

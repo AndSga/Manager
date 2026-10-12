@@ -261,7 +261,7 @@
                 </div>
             </div>
 
-            <form id="new-holding-form" action="/api/v1/{{ $player->id }}/NewHolding" method="POST">
+            <form id="new-holding-form" action="/{{ $player->id }}/NewHolding" method="POST">
                 @csrf
                 <div class="form-grid">
                     <!-- 1. Select for players and system, default is system, user writes to search, select of only player names -->

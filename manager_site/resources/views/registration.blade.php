@@ -175,7 +175,7 @@
             <h1>Manager Live</h1>
             <p>Registra il tuo profilo per entrare in partita</p>
         </header>
-
+<!--
         <div class="starter-kit-card">
             <h2>Dotazione iniziale</h2>
             <ul class="starter-kit-list">
@@ -185,10 +185,11 @@
                 <li class="starter-kit-item">Gettoni NOVA: <strong>0</strong></li>
             </ul>
         </div>
+!-->
 
         <div id="errorMessage" class="alert-error" role="alert"></div>
 
-        <form id="registrationForm" action="/api/v1/registration" method="POST">
+        <form id="registrationForm" action="{{ route('registration.store') }}" method="POST">
             @csrf
             <div class="form-group">
                 <label for="name">Nome Giocatore</label>
@@ -203,68 +204,25 @@
                     autocomplete="name"
                     autofocus
                 >
-                <p class="hint">Minimo 3 caratteri, massimo 30 caratteri.</p>
+                <p class="hint">Il nome deve essere almeno 3 caratteri e massimo 30.</p>
             </div>
 
-            <button type="submit" id="submitBtn" class="btn-submit">Entra in partita</button>
+            <div class="form-group">
+                <label for="game_code">Codice della partita</label>
+                <input
+                    type="text"
+                    id="game_code"
+                    name="game_code"
+                    required
+                    minlength="6"
+                    maxlength="6"
+                    placeholder="123456"
+                >
+                <p class="hint">Il codice deve essere di 6 numeri.</p>
+            </div>
+
+            <button type="submit" id="submitBtn" class="btn-submit">Invia</button>
         </form>
     </div>
-
-    <script>
-        const form = document.getElementById('registrationForm');
-        const errorBox = document.getElementById('errorMessage');
-        const submitBtn = document.getElementById('submitBtn');
-
-        form.addEventListener('submit', async function(e) {
-            e.preventDefault();
-            errorBox.style.display = 'none';
-            errorBox.textContent = '';
-            submitBtn.disabled = true;
-
-            const nameInput = document.getElementById('name');
-            const payload = { name: nameInput.value.trim() };
-
-            try {
-                const response = await fetch('/api/v1/registration', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json'
-                    },
-                    body: JSON.stringify(payload)
-                });
-
-                if (response.redirected) {
-                    window.location.href = response.url;
-                    return;
-                }
-
-                if (response.status === 303 || response.status === 200 || response.status === 302) {
-                    const location = response.headers.get('Location') || '/dashboard';
-                    window.location.href = location;
-                    return;
-                }
-
-                const data = await response.json();
-                if (response.status === 400 || response.status === 422) {
-                    let message = data.message || 'Dati non validi';
-                    if (data.errors && data.errors.name) {
-                        message = data.errors.name.join(' ');
-                    }
-                    errorBox.textContent = message;
-                    errorBox.style.display = 'block';
-                } else {
-                    errorBox.textContent = 'Si è verificato un errore imprevisto. Riprova.';
-                    errorBox.style.display = 'block';
-                }
-            } catch (err) {
-                // Se fetch fallisce per qualsiasi motivo di rete, sottometti normalmente
-                form.submit();
-                return;
-            } finally {
-                submitBtn.disabled = false;
-            }
-        });
-    </script>
 </body>
 </html>

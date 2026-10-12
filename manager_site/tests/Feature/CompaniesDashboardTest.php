@@ -4,13 +4,13 @@ use App\Models\Company;
 use App\Models\Player;
 use Database\Seeders\CompaniSeeder;
 
-test('unregistered or unauthenticated player cannot access GET /api/v1/CompaniesDashboard and receives 401', function () {
-    $response = $this->get('/api/v1/CompaniesDashboard');
+test('unregistered or unauthenticated player cannot access GET /CompaniesDashboard and receives 401', function () {
+    $response = $this->get('/CompaniesDashboard');
     $response->assertStatus(401);
     $response->assertHeader('Location', '/');
 });
 
-test('registered player can access GET /api/v1/CompaniesDashboard and receives 200 with text/html', function () {
+test('registered player can access GET /CompaniesDashboard and receives 200 with text/html', function () {
     $this->seed(CompaniSeeder::class);
 
     $player = Player::create([
@@ -18,7 +18,7 @@ test('registered player can access GET /api/v1/CompaniesDashboard and receives 2
         'capital' => 1250000,
     ]);
 
-    $response = $this->withSession(['player_id' => $player->id])->get('/api/v1/CompaniesDashboard');
+    $response = $this->withSession(['player_id' => $player->id])->get('/CompaniesDashboard');
 
     $response->assertOk();
     $response->assertHeader('Content-Type', 'text/html; charset=UTF-8');
@@ -32,7 +32,7 @@ test('companies dashboard table displays essential information: name, ticker, sh
         'capital' => 1250000,
     ]);
 
-    $response = $this->withSession(['player_id' => $player->id])->get('/api/v1/CompaniesDashboard');
+    $response = $this->withSession(['player_id' => $player->id])->get('/CompaniesDashboard');
 
     $response->assertOk();
 
@@ -50,7 +50,7 @@ test('companies dashboard table displays essential information: name, ticker, sh
 
     // Verifiche link alla pagina di dettaglio per ogni riga
     $apple = Company::where('ticker', 'AAPL')->first();
-    $response->assertSee('/companies/'.$apple->id);
+    $response->assertSee('/CompaniesDashboard/'.$apple->id);
 });
 
 test('clicking row allows user to visit company page and see everything about the company', function () {
@@ -63,7 +63,7 @@ test('clicking row allows user to visit company page and see everything about th
 
     $apple = Company::where('ticker', 'AAPL')->first();
 
-    $response = $this->withSession(['player_id' => $player->id])->get('/companies/'.$apple->id);
+    $response = $this->withSession(['player_id' => $player->id])->get('/CompaniesDashboard/'.$apple->id);
 
     $response->assertOk();
     $response->assertSee('Apple');
@@ -81,7 +81,7 @@ test('unauthenticated player cannot view company detail page and receives 401', 
     $this->seed(CompaniSeeder::class);
     $apple = Company::where('ticker', 'AAPL')->first();
 
-    $response = $this->get('/companies/'.$apple->id);
+    $response = $this->get('/CompaniesDashboard/'.$apple->id);
     $response->assertStatus(401);
     $response->assertHeader('Location', '/');
 });
@@ -104,7 +104,7 @@ test('share price updates dynamically based on growth percentage', function () {
         'capital' => 1250000,
     ]);
 
-    $response = $this->withSession(['player_id' => $player->id])->get('/api/v1/CompaniesDashboard');
+    $response = $this->withSession(['player_id' => $player->id])->get('/CompaniesDashboard');
 
     $response->assertOk();
     $response->assertSee('Test Tech');

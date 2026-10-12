@@ -12,7 +12,7 @@ test('if the player is not register send 401 code on holdings page', function ()
         'capital' => 1250000,
     ]);
 
-    $response = $this->get('/api/v1/'.$player->id.'/holdings');
+    $response = $this->get('/players/'.$player->id.'/holdings');
 
     $response->assertStatus(401);
     $response->assertHeader('Location', '/');
@@ -26,14 +26,14 @@ test('if data are not correct send 400 code on holdings page', function () {
 
     // Invalid non-numeric string
     $responseInvalid = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/invalid/holdings');
+        ->get('/players/invalid/holdings');
 
     $responseInvalid->assertStatus(400);
     $responseInvalid->assertHeader('Location', '/dashboard');
 
     // Invalid non-positive integer
     $responseZero = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/0/holdings');
+        ->get('/players/0/holdings');
 
     $responseZero->assertStatus(400);
     $responseZero->assertHeader('Location', '/dashboard');
@@ -47,7 +47,7 @@ test('if the page not exists send 404 code on holdings page', function () {
 
     // Non-existent player
     $response = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/999999/holdings');
+        ->get('/players/999999/holdings');
 
     $response->assertStatus(404);
     $response->assertHeader('Location', '/dashboard');
@@ -133,7 +133,7 @@ test('registered player can view holdings dashboard with vertical list of cards'
     ]);
 
     $response = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/'.$player->id.'/holdings');
+        ->get('/players/'.$player->id.'/holdings');
 
     $response->assertOk();
     $response->assertHeader('Content-Type', 'text/html; charset=UTF-8');
@@ -162,8 +162,8 @@ test('registered player can view holdings dashboard with vertical list of cards'
     $response->assertSee('90');
 
     // Check link to each holding detail page
-    $response->assertSee('/api/v1/'.$player->id.'/holdings/'.$holding1->id);
-    $response->assertSee('/api/v1/'.$player->id.'/holdings/'.$holding2->id);
+    $response->assertSee('/players/'.$player->id.'/holdings/'.$holding1->id);
+    $response->assertSee('/players/'.$player->id.'/holdings/'.$holding2->id);
 });
 
 test('clicking holding card opens holding detail page with all details', function () {
@@ -214,7 +214,7 @@ test('clicking holding card opens holding detail page with all details', functio
     ]);
 
     $response = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/'.$player->id.'/holdings/'.$holding->id);
+        ->get('/players/'.$player->id.'/holdings/'.$holding->id);
 
     $response->assertOk();
     $response->assertSee('Titan Holding Group');

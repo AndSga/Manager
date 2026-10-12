@@ -400,7 +400,7 @@
             <h1>{{ $holding['name'] }}</h1>
         </div>
         <div class="nav-links">
-            <a href="/api/v1/{{ $player->id }}/holdings" class="btn-nav">&larr; Tutte le Holding</a>
+            <a href="/players/{{ $player->id }}/holdings" class="btn-nav">&larr; Tutte le Holding</a>
             <a href="/dashboard" class="btn-nav">Dashboard</a>
             <div class="player-badge">
                 Giocatore: <strong>{{ $player->name }}</strong>
@@ -529,7 +529,7 @@
                 <h2 class="section-subtitle">Società Controllate ({{ count($owned_companies) }})</h2>
                 <div class="owned-companies-grid">
                     @foreach($owned_companies as $company)
-                        <a href="/api/v1/CompaniesDashboard/{{ $company['id'] }}" class="owned-company-card">
+                        <a href="/CompaniesDashboard/{{ $company['id'] }}" class="owned-company-card">
                             <div class="owned-company-header">
                                 <div class="owned-company-title">
                                     {{ $company['name'] }}

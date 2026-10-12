@@ -91,7 +91,7 @@ test('company page renders growth history card with records from company_growth_
     ]);
 
     $response = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/CompaniesDashboard/'.$company->id);
+        ->get('/CompaniesDashboard/'.$company->id);
 
     $response->assertOk();
     $response->assertSee('Ultime 5 Percentuali di Crescita');

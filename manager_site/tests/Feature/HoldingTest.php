@@ -12,7 +12,7 @@ test('if the player is not register send 401 code on holding detail page', funct
         'capital' => 1250000,
     ]);
 
-    $response = $this->get('/api/v1/'.$player->id.'/holdings/1');
+    $response = $this->get('/players/'.$player->id.'/holdings/1');
 
     $response->assertStatus(401);
     $response->assertHeader('Location', '/');
@@ -26,19 +26,19 @@ test('if data are not correct send 400 code on holding detail page', function ()
 
     // Invalid non-numeric player_id
     $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/invalid/holdings/1')
+        ->get('/players/invalid/holdings/1')
         ->assertStatus(400)
         ->assertHeader('Location', '/dashboard');
 
     // Invalid zero or negative player_id
     $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/0/holdings/1')
+        ->get('/players/0/holdings/1')
         ->assertStatus(400)
         ->assertHeader('Location', '/dashboard');
 
     // Invalid zero or negative holding_id
     $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/'.$player->id.'/holdings/0')
+        ->get('/players/'.$player->id.'/holdings/0')
         ->assertStatus(400)
         ->assertHeader('Location', '/dashboard');
 });
@@ -51,12 +51,12 @@ test('if the page not exists send 404 code on holding detail page', function () 
 
     // Non-existent player
     $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/999999/holdings/1')
+        ->get('/players/999999/holdings/1')
         ->assertStatus(404);
 
     // Non-existent holding
     $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/'.$player->id.'/holdings/999999')
+        ->get('/players/'.$player->id.'/holdings/999999')
         ->assertStatus(404);
 });
 
@@ -151,7 +151,7 @@ test('if data are received correctly send 200 code on holding detail page', func
     ]);
 
     $response = $this->withSession(['player_id' => $mario->id])
-        ->get('/api/v1/'.$mario->id.'/holdings/'.$holding->id);
+        ->get('/players/'.$mario->id.'/holdings/'.$holding->id);
 
     $response->assertStatus(200);
 
@@ -209,13 +209,13 @@ test('if holding owns companies render owned company cards and link to company p
     ]);
 
     $response = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/'.$player->id.'/holdings/'.$holding->id);
+        ->get('/players/'.$player->id.'/holdings/'.$holding->id);
 
     $response->assertStatus(200);
     $response->assertSee('Società Controllate');
     $response->assertSee('Holding Subsidiary SpA');
     $response->assertSee('HSS');
-    $response->assertSee('/api/v1/CompaniesDashboard/'.$company->id);
+    $response->assertSee('/CompaniesDashboard/'.$company->id);
 });
 
 test('if holding does not own companies owned company section is invisible', function () {
@@ -238,7 +238,7 @@ test('if holding does not own companies owned company section is invisible', fun
     ]);
 
     $response = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/'.$player->id.'/holdings/'.$holding->id);
+        ->get('/players/'.$player->id.'/holdings/'.$holding->id);
 
     $response->assertStatus(200);
     $response->assertDontSee('Società Controllate');

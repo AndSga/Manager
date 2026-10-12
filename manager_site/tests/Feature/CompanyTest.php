@@ -8,7 +8,7 @@ test('if the player is not register send 401 code', function () {
     $this->seed(CompaniSeeder::class);
     $company = Company::first();
 
-    $response = $this->get('/api/v1/CompaniesDashboard/'.$company->id);
+    $response = $this->get('/CompaniesDashboard/'.$company->id);
 
     $response->assertStatus(401);
     $response->assertHeader('Location', '/');
@@ -22,14 +22,14 @@ test('if data are not correct send a 400 code', function () {
 
     // Passaggio di dati non corretti (stringa non numerica al posto di integer ID)
     $response = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/CompaniesDashboard/invalid');
+        ->get('/CompaniesDashboard/invalid');
 
     $response->assertStatus(400);
     $response->assertHeader('Location', '/CompaniesDashboard');
 
     // Passaggio di id non valido (zero o negativo)
     $responseZero = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/CompaniesDashboard/0');
+        ->get('/CompaniesDashboard/0');
 
     $responseZero->assertStatus(400);
 });
@@ -42,7 +42,7 @@ test('if the page not exists send 404 code', function () {
 
     // Richiesta di id di azienda inesistente (la pagina non esiste)
     $response = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/CompaniesDashboard/999999');
+        ->get('/CompaniesDashboard/999999');
 
     $response->assertStatus(404);
     $response->assertHeader('Location', '/CompaniesDashboard');
@@ -68,7 +68,7 @@ test('if data are received correctly send a 200 code and render ID card, movemen
     ]);
 
     $response = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/CompaniesDashboard/'.$apple->id);
+        ->get('/CompaniesDashboard/'.$apple->id);
 
     $response->assertOk();
     $response->assertHeader('Content-Type', 'text/html; charset=UTF-8');

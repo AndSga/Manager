@@ -133,4 +133,25 @@ class Holding extends Model
     {
         return $this->morphMany(Company::class, 'owner');
     }
+
+    /**
+     * Notifications sent by this holding.
+     *
+     * @return MorphMany<Notification, $this>
+     */
+    public function sentNotifications(): MorphMany
+    {
+        return $this->morphMany(Notification::class, 'sender');
+    }
+
+    /**
+     * Notifications received by this holding.
+     *
+     * @return MorphMany<Notification, $this>
+     */
+    public function receivedNotifications(): MorphMany
+    {
+        return $this->morphMany(Notification::class, 'receiver');
+    }
 }
+

@@ -2,22 +2,25 @@
 
 use App\Models\Company;
 use App\Models\CompanyShare;
+use App\Models\Holding;
+use App\Models\HoldingMember;
+use App\Models\Notification;
 use App\Models\Player;
 use Database\Seeders\CompaniSeeder;
 
-test('unregistered or unauthenticated player cannot access GET /api/v1/{player_id}/SharesMovement and receives 401 with location header', function () {
+test('unregistered or unauthenticated player cannot access GET /{player_id}/SharesMovement and receives 401 with location header', function () {
     $player = Player::create([
         'name' => 'MarioRossi',
         'capital' => 1250000,
     ]);
 
-    $response = $this->get('/api/v1/'.$player->id.'/SharesMovement');
+    $response = $this->get('/'.$player->id.'/SharesMovement');
 
     $response->assertStatus(401);
     $response->assertHeader('Location', '/');
 });
 
-test('invalid player_id on GET /api/v1/{player_id}/SharesMovement returns 400 with location header', function () {
+test('invalid player_id on GET /{player_id}/SharesMovement returns 400 with location header', function () {
     $player = Player::create([
         'name' => 'MarioRossi',
         'capital' => 1250000,
@@ -25,40 +28,40 @@ test('invalid player_id on GET /api/v1/{player_id}/SharesMovement returns 400 wi
 
     // Non-numeric string
     $responseInvalid = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/invalid/SharesMovement');
+        ->get('/invalid/SharesMovement');
 
     $responseInvalid->assertStatus(400);
     $responseInvalid->assertHeader('Location', '/dashboard');
 
     // Non-positive integer (zero)
     $responseZero = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/0/SharesMovement');
+        ->get('/0/SharesMovement');
 
     $responseZero->assertStatus(400);
     $responseZero->assertHeader('Location', '/dashboard');
 
     // Negative integer
     $responseNegative = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/-5/SharesMovement');
+        ->get('/-5/SharesMovement');
 
     $responseNegative->assertStatus(400);
     $responseNegative->assertHeader('Location', '/dashboard');
 });
 
-test('non-existent player on GET /api/v1/{player_id}/SharesMovement returns 404 with location header', function () {
+test('non-existent player on GET /{player_id}/SharesMovement returns 404 with location header', function () {
     $player = Player::create([
         'name' => 'MarioRossi',
         'capital' => 1250000,
     ]);
 
     $response = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/999999/SharesMovement');
+        ->get('/999999/SharesMovement');
 
     $response->assertStatus(404);
     $response->assertHeader('Location', '/dashboard');
 });
 
-test('registered player can access GET /api/v1/{player_id}/SharesMovement and renders form with buy/sell switch and all fields', function () {
+test('registered player can access GET /{player_id}/SharesMovement and renders form with buy/sell switch and all fields', function () {
     $this->seed(CompaniSeeder::class);
 
     $player = Player::create([
@@ -72,7 +75,7 @@ test('registered player can access GET /api/v1/{player_id}/SharesMovement and re
     ]);
 
     $response = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/'.$player->id.'/SharesMovement');
+        ->get('/'.$player->id.'/SharesMovement');
 
     $response->assertOk();
     $response->assertHeader('Content-Type', 'text/html; charset=UTF-8');
@@ -121,7 +124,7 @@ test('registered player can access GET /api/v1/{player_id}/SharesMovement and re
     $response->assertSee('id="btn-confirm-sell"', false);
 });
 
-test('player can buy shares from system via POST /api/v1/{player_id}/SharesMovement', function () {
+test('player can buy shares from system via POST /{player_id}/SharesMovement', function () {
     $this->seed(CompaniSeeder::class);
 
     $player = Player::create([
@@ -133,13 +136,13 @@ test('player can buy shares from system via POST /api/v1/{player_id}/SharesMovem
     $sharePrice = (float) $apple->shares_value; // 2490
 
     $response = $this->withSession(['player_id' => $player->id])
-        ->post('/api/v1/'.$player->id.'/SharesMovement', [
+        ->post('/'.$player->id.'/SharesMovement', [
             'action_type' => 'BUY',
             'company_id' => $apple->id,
             'shares' => 5,
         ]);
 
-    $response->assertRedirect('/api/v1/'.$player->id.'/SharesMovement');
+    $response->assertRedirect('/'.$player->id.'/SharesMovement');
 
     $player->refresh();
     expect((float) $player->capital)->toEqual(100000 - (5 * $sharePrice));
@@ -160,13 +163,13 @@ test('player cannot buy shares if capital is insufficient', function () {
     $apple = Company::where('ticker', 'AAPL')->firstOrFail();
 
     $response = $this->withSession(['player_id' => $player->id])
-        ->post('/api/v1/'.$player->id.'/SharesMovement', [
+        ->post('/'.$player->id.'/SharesMovement', [
             'action_type' => 'BUY',
             'company_id' => $apple->id,
             'shares' => 1,
         ]);
 
-    $response->assertRedirect('/api/v1/'.$player->id.'/SharesMovement');
+    $response->assertRedirect('/'.$player->id.'/SharesMovement');
     $response->assertSessionHas('error');
 
     $player->refresh();
@@ -174,7 +177,7 @@ test('player cannot buy shares if capital is insufficient', function () {
     expect(CompanyShare::where('player_id', $player->id)->count())->toEqual(0);
 });
 
-test('player can sell shares to system at actual price via POST /api/v1/{player_id}/SharesMovement', function () {
+test('player can sell shares to system at actual price via POST /{player_id}/SharesMovement', function () {
     $this->seed(CompaniSeeder::class);
 
     $player = Player::create([
@@ -193,14 +196,14 @@ test('player can sell shares to system at actual price via POST /api/v1/{player_
     ]);
 
     $response = $this->withSession(['player_id' => $player->id])
-        ->post('/api/v1/'.$player->id.'/SharesMovement', [
+        ->post('/'.$player->id.'/SharesMovement', [
             'action_type' => 'SELL',
             'sell_company_id' => $apple->id,
             'sell_shares' => 4,
             'buyer' => 'system',
         ]);
 
-    $response->assertRedirect('/api/v1/'.$player->id.'/SharesMovement');
+    $response->assertRedirect('/'.$player->id.'/SharesMovement');
 
     $player->refresh();
     expect((float) $player->capital)->toEqual(50000 + (4 * $sharePrice));
@@ -233,7 +236,7 @@ test('player can sell shares to another player at custom agreed price', function
 
     // Agreed price: 3000.00 each for 2 shares = 6000.00
     $response = $this->withSession(['player_id' => $seller->id])
-        ->post('/api/v1/'.$seller->id.'/SharesMovement', [
+        ->post('/'.$seller->id.'/SharesMovement', [
             'action_type' => 'SELL',
             'sell_company_id' => $apple->id,
             'sell_shares' => 2,
@@ -241,7 +244,7 @@ test('player can sell shares to another player at custom agreed price', function
             'sell_price' => 3000.00,
         ]);
 
-    $response->assertRedirect('/api/v1/'.$seller->id.'/SharesMovement');
+    $response->assertRedirect('/'.$seller->id.'/SharesMovement');
 
     $seller->refresh();
     $buyer->refresh();
@@ -269,3 +272,266 @@ test('web route /SharesMovement is accessible by registered player and returns 2
     $response->assertSee('Buy/Sell Shares');
     $response->assertSee('LuigiVerdi');
 });
+
+test('unregistered player cannot access GET /operations and receives 401 with Location header', function () {
+    $response = $this->get('/operations');
+
+    $response->assertStatus(401);
+    $response->assertHeader('Location', '/');
+});
+
+test('registered player can access GET /operations and receives 200', function () {
+    $this->seed(CompaniSeeder::class);
+
+    $player = Player::create([
+        'name' => 'OperationsPlayer',
+        'capital' => 1250000,
+    ]);
+
+    $response = $this->withSession(['player_id' => $player->id])
+        ->get('/operations');
+
+    $response->assertStatus(200);
+    $response->assertSee('Buy/Sell Shares');
+    $response->assertSee('OperationsPlayer');
+    $response->assertSee('Apple');
+});
+
+test('player can buy shares from system via POST /operations/buying with 303 redirect', function () {
+    $this->seed(CompaniSeeder::class);
+
+    $player = Player::create([
+        'name' => 'SystemBuyer',
+        'capital' => 500000,
+    ]);
+
+    $apple = Company::where('ticker', 'AAPL')->firstOrFail();
+    $initialSystemShares = (int) $apple->available_system_shares;
+    $sharePrice = (float) $apple->shares_value;
+
+    $response = $this->withSession(['player_id' => $player->id])
+        ->post('/operations/buying', [
+            'seller_type' => 'COMPANY',
+            'company_id' => $apple->id,
+            'quantity' => 10,
+        ]);
+
+    $response->assertStatus(303);
+    $response->assertRedirect('/operations');
+
+    expect((float) $player->fresh()->capital)->toBe(500000 - (10 * $sharePrice));
+    expect((int) $apple->fresh()->available_system_shares)->toBe($initialSystemShares - 10);
+
+    $shares = CompanyShare::where('player_id', $player->id)->where('company_id', $apple->id)->first();
+    expect($shares)->not->toBeNull();
+    expect($shares->quantity)->toBe(10);
+});
+
+test('buying shares from another player via POST /operations/buying sends a BUY_REQUEST notification', function () {
+    $this->seed(CompaniSeeder::class);
+
+    $buyer = Player::create([
+        'name' => 'RequestingBuyer',
+        'capital' => 500000,
+    ]);
+
+    $seller = Player::create([
+        'name' => 'TargetSeller',
+        'capital' => 100000,
+    ]);
+
+    $apple = Company::where('ticker', 'AAPL')->firstOrFail();
+
+    CompanyShare::create([
+        'player_id' => $seller->id,
+        'company_id' => $apple->id,
+        'holder_type' => 'PLAYER',
+        'quantity' => 20,
+    ]);
+
+    $response = $this->withSession(['player_id' => $buyer->id])
+        ->post('/operations/buying', [
+            'seller_type' => 'PLAYER',
+            'seller_id' => $seller->id,
+            'company_id' => $apple->id,
+            'quantity' => 5,
+            'price' => 2500.0,
+        ]);
+
+    $response->assertStatus(303);
+
+    // Shares and capital NOT yet transferred (pending confirmation)
+    expect((float) $buyer->fresh()->capital)->toBe(500000.0);
+    expect(CompanyShare::where('player_id', $seller->id)->where('company_id', $apple->id)->first()->quantity)->toBe(20);
+
+    // Notification created
+    $notif = Notification::where('type', Notification::TYPE_BUY_REQUEST)
+        ->where('sender_id', $buyer->id)
+        ->where('receiver_id', $seller->id)
+        ->first();
+
+    expect($notif)->not->toBeNull();
+    expect($notif->status)->toBe(Notification::STATUS_PENDING);
+    expect($notif->details['quantity'])->toBe(5);
+    expect((float) $notif->details['price'])->toBe(2500.0);
+});
+
+test('majority partner can buy shares for holding but minority partner cannot', function () {
+    $this->seed(CompaniSeeder::class);
+
+    $holding = Holding::create(['name' => 'Joint Holding', 'capital' => 2000000]);
+
+    $majorPartner = Player::create(['name' => 'Major', 'capital' => 500000]);
+    $minorPartner = Player::create(['name' => 'Minor', 'capital' => 500000]);
+
+    HoldingMember::create([
+        'player_id' => $majorPartner->id,
+        'holding_id' => $holding->id,
+        'capital_supplied' => 600000,
+        'own_percentage' => 60.0,
+    ]);
+
+    HoldingMember::create([
+        'player_id' => $minorPartner->id,
+        'holding_id' => $holding->id,
+        'capital_supplied' => 400000,
+        'own_percentage' => 40.0,
+    ]);
+
+    $apple = Company::where('ticker', 'AAPL')->firstOrFail();
+
+    // Minority partner attempt is rejected with 403
+    $resMinor = $this->withSession(['player_id' => $minorPartner->id])
+        ->post('/operations/buying', [
+            'buyer_type' => 'HOLDING',
+            'buyer_id' => $holding->id,
+            'seller_type' => 'COMPANY',
+            'company_id' => $apple->id,
+            'quantity' => 2,
+        ]);
+
+    $resMinor->assertStatus(403);
+
+    // Majority partner can buy successfully
+    $resMajor = $this->withSession(['player_id' => $majorPartner->id])
+        ->post('/operations/buying', [
+            'buyer_type' => 'HOLDING',
+            'buyer_id' => $holding->id,
+            'seller_type' => 'COMPANY',
+            'company_id' => $apple->id,
+            'quantity' => 2,
+        ]);
+
+    $resMajor->assertStatus(303);
+
+    $holdingShare = CompanyShare::where('holding_id', $holding->id)->where('company_id', $apple->id)->first();
+    expect($holdingShare)->not->toBeNull();
+    expect($holdingShare->quantity)->toBe(2);
+});
+
+test('player can sell shares to system at stored price via POST /operations/selling', function () {
+    $this->seed(CompaniSeeder::class);
+
+    $player = Player::create([
+        'name' => 'SystemSeller',
+        'capital' => 10000,
+    ]);
+
+    $apple = Company::where('ticker', 'AAPL')->firstOrFail();
+    $initialSystemShares = (int) $apple->available_system_shares;
+    $sharePrice = (float) $apple->shares_value;
+
+    CompanyShare::create([
+        'player_id' => $player->id,
+        'company_id' => $apple->id,
+        'holder_type' => 'PLAYER',
+        'quantity' => 10,
+    ]);
+
+    $response = $this->withSession(['player_id' => $player->id])
+        ->post('/operations/selling', [
+            'buyer_type' => 'COMPANY',
+            'company_id' => $apple->id,
+            'quantity' => 4,
+        ]);
+
+    $response->assertStatus(303);
+    $response->assertRedirect('/operations');
+
+    expect((float) $player->fresh()->capital)->toBe(10000 + (4 * $sharePrice));
+    expect((int) $apple->fresh()->available_system_shares)->toBe($initialSystemShares + 4);
+    expect(CompanyShare::where('player_id', $player->id)->where('company_id', $apple->id)->first()->quantity)->toBe(6);
+});
+
+test('player selling to other players via POST /operations/selling creates a SELL_PROPOSAL notification with custom price', function () {
+    $this->seed(CompaniSeeder::class);
+
+    $player = Player::create([
+        'name' => 'ProposingSeller',
+        'capital' => 50000,
+    ]);
+
+    $apple = Company::where('ticker', 'AAPL')->firstOrFail();
+
+    CompanyShare::create([
+        'player_id' => $player->id,
+        'company_id' => $apple->id,
+        'holder_type' => 'PLAYER',
+        'quantity' => 10,
+    ]);
+
+    $response = $this->withSession(['player_id' => $player->id])
+        ->post('/operations/selling', [
+            'buyer' => 'proposal',
+            'company_id' => $apple->id,
+            'quantity' => 5,
+            'price' => 3500.0,
+        ]);
+
+    $response->assertStatus(303);
+
+    // Shares not deducted yet (waiting for buyer agreed purchase)
+    expect(CompanyShare::where('player_id', $player->id)->where('company_id', $apple->id)->first()->quantity)->toBe(10);
+
+    // Notification SELL_PROPOSAL created for all players
+    $notif = Notification::where('type', Notification::TYPE_SELL_PROPOSAL)
+        ->where('sender_id', $player->id)
+        ->first();
+
+    expect($notif)->not->toBeNull();
+    expect($notif->receiver_id)->toBeNull();
+    expect($notif->details['quantity'])->toBe(5);
+    expect((float) $notif->details['price'])->toBe(3500.0);
+});
+
+test('cannot sell more shares than owned', function () {
+    $this->seed(CompaniSeeder::class);
+
+    $player = Player::create([
+        'name' => 'OverSeller',
+        'capital' => 10000,
+    ]);
+
+    $apple = Company::where('ticker', 'AAPL')->firstOrFail();
+
+    CompanyShare::create([
+        'player_id' => $player->id,
+        'company_id' => $apple->id,
+        'holder_type' => 'PLAYER',
+        'quantity' => 3,
+    ]);
+
+    // Attempts to sell 5 shares when owning only 3
+    $response = $this->withSession(['player_id' => $player->id])
+        ->post('/operations/selling', [
+            'company_id' => $apple->id,
+            'quantity' => 5,
+        ]);
+
+    $response->assertStatus(303);
+    $response->assertSessionHas('error');
+
+    // Shares unchanged
+    expect(CompanyShare::where('player_id', $player->id)->where('company_id', $apple->id)->first()->quantity)->toBe(3);
+});
+

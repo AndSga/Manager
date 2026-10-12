@@ -27,9 +27,7 @@ class PlayerFactory extends Factory
         return [
             'name' => fake()->name(),
             'capital' => 1250000,
-            'shares_count' => 0,
-            'society_hold' => 0,
-            'NOVA_tokens' => 0,
+            'nova_tokens' => 0,
         ];
     }
 }

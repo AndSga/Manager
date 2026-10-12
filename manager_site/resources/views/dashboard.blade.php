@@ -231,7 +231,7 @@
 
         <div class="dashboard-grid">
             <!-- 1. Player summary / Portafoglio -->
-            <a href="/api/v1/{{ $player->id }}" id="card-portfolio" class="nav-block-card">
+            <a href="/players/{{ $player->id }}" id="card-portfolio" class="nav-block-card">
                 <span style="display: none;" href="#portafoglio"></span>
                 <div class="card-header">
                     <span class="card-title">Portafoglio</span>
@@ -251,7 +251,7 @@
             </a>
 
             <!-- 2. Market preview / Mercato -->
-            <a href="/api/v1/CompaniesDashboard" id="card-market" class="nav-block-card">
+            <a href="/CompaniesDashboard" id="card-market" class="nav-block-card">
                 <div class="card-header">
                     <span class="card-title">Mercato</span>
                     <span class="card-tag tag-green">Top Azienda</span>
@@ -275,7 +275,7 @@
 
             <!-- 3. Holding -->
             @if($holdingPreview['is_partner'])
-                <a href="/api/v1/{{ $player->id }}/holdings" id="card-holding" class="nav-block-card">
+                <a href="/players/{{ $player->id }}/holdings" id="card-holding" class="nav-block-card">
                     <div class="card-header">
                         <span class="card-title">Holding</span>
                         <span class="card-tag tag-purple">Socio</span>
@@ -307,7 +307,7 @@
             @endif
 
             <!-- 4. News / Notizie -->
-            <a href="/api/v1/events" id="card-news" class="nav-block-card">
+            <a href="/news" id="card-news" class="nav-block-card">
                 <span style="display: none;" href="#notizie"></span>
                 <div class="card-header">
                     <span class="card-title">Notizie</span>
@@ -322,7 +322,7 @@
             </a>
 
             <!-- 5. Ranking / Classifica -->
-            <a href="/api/v1/ranking" id="card-ranking" class="nav-block-card">
+            <a href="/ranking" id="card-ranking" class="nav-block-card">
                 <span style="display: none;" href="#classifica"></span>
                 <div class="card-header">
                     <span class="card-title">Classifica</span>
@@ -337,14 +337,14 @@
             </a>
 
             <!-- 6. Buy/Sell Shares -->
-            <a href="/api/v1/{{ $player->id }}/SharesMovement" id="card-shares-movement" class="nav-block-card">
+            <a href="/operations" id="card-shares-movement" class="nav-block-card">
                 <div class="card-header" style="margin-bottom: 0;">
                     <span class="card-title">Buy/Sell Shares</span>
                 </div>
             </a>
 
             <!-- 7. New Holding / Make holdings with other players -->
-            <a href="/api/v1/{{ $player->id }}/NewHolding" id="card-new-holding" class="nav-block-card">
+            <a href="/{{ $player->id }}/NewHolding" id="card-new-holding" class="nav-block-card">
                 <div class="card-header">
                     <span class="card-title">New Holding</span>
                     <span class="card-tag tag-purple">Costituisci</span>

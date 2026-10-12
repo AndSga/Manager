@@ -104,7 +104,7 @@ class NewHoldingController extends Controller
                 return response()->json(['error' => 'Dati della holding non validi'], 422);
             }
 
-            return redirect()->to("/api/v1/{$player->id}/NewHolding")->with('error', 'Dati della holding non validi');
+            return redirect()->to("/{$player->id}/NewHolding")->with('error', 'Dati della holding non validi');
         }
 
         if ((float) $player->capital < $playerCapital) {
@@ -112,7 +112,7 @@ class NewHoldingController extends Controller
                 return response()->json(['error' => 'Capitale insufficiente per costituire la holding'], 422);
             }
 
-            return redirect()->to("/api/v1/{$player->id}/NewHolding")->with('error', 'Capitale insufficiente');
+            return redirect()->to("/{$player->id}/NewHolding")->with('error', 'Capitale insufficiente');
         }
 
         $partnerPlayer = null;
@@ -120,7 +120,7 @@ class NewHoldingController extends Controller
             $partnerPlayer = Player::find((int) $partnerTarget);
             if (! $partnerPlayer instanceof Player || $partnerPlayer->id === $player->id) {
                 return response('Socio non valido', 400, [
-                    'Location' => "/api/v1/{$player->id}/NewHolding",
+                    'Location' => "/{$player->id}/NewHolding",
                 ]);
             }
 
@@ -129,7 +129,7 @@ class NewHoldingController extends Controller
                     return response()->json(['error' => 'Il socio non ha capitale sufficiente'], 422);
                 }
 
-                return redirect()->to("/api/v1/{$player->id}/NewHolding")->with('error', 'Il socio non ha capitale sufficiente');
+                return redirect()->to("/{$player->id}/NewHolding")->with('error', 'Il socio non ha capitale sufficiente');
             }
         }
 
@@ -177,7 +177,7 @@ class NewHoldingController extends Controller
             ]);
         }
 
-        return redirect()->to("/api/v1/{$player->id}/NewHolding")->with('success', "Holding {$holding->name} costituita con successo!");
+        return redirect()->to("/{$player->id}/NewHolding")->with('success', "Holding {$holding->name} costituita con successo!");
     }
 
     /**

@@ -235,7 +235,7 @@
                     </thead>
                     <tbody>
                         @forelse($companies as $company)
-                            <tr class="company-row" onclick="window.location.href='/companies/{{ $company->id }}'">
+                            <tr class="company-row" onclick="window.location.href='/CompaniesDashboard/{{ $company->id }}'">
                                 <td>
                                     <span class="company-name">{{ $company->name }}</span>
                                 </td>
@@ -250,7 +250,7 @@
                                     <span class="shares-badge">{{ number_format($company->available_system_shares, 0, ',', '.') }}</span>
                                 </td>
                                 <td class="row-action" onclick="event.stopPropagation();">
-                                    <a href="/companies/{{ $company->id }}" class="btn-company-detail">Dettaglio</a>
+                                    <a href="/CompaniesDashboard/{{ $company->id }}" class="btn-company-detail">Dettaglio</a>
                                 </td>
                             </tr>
                         @empty

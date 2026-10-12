@@ -195,3 +195,110 @@ Check the project manger_site to refactor. After having recreated Holding model 
 **Goal 4:**
 
 Implements every test for each goal.
+
+## Refactoring routes
+
+Refactor the route files based on specs/openAPI.yaml:
+
+* Clean "manager_site/routes/api.php":
+  * Delete all existing routes and leave the file completely empty.
+
+* Update "manager_site/routes/web.php" with the correct routes in "specs/openAPI.yaml"
+
+Constraint:
+Update ONLY the route files ("routes/api.php" and "routes/web.php"). Do not modify, create, or update any Blade views or controllers in this step. Use basic closures or placeholder callbacks if controllers do not exist yet.
+
+## Lobby
+
+**Goal:**
+
+Implements the Lobby where players can see the game code and if they are correctly registered. Follow the instruction in "specs/openAPI.yaml" and REQ-F00 in "specs/Requirements.md". The path is GET "/lobby".
+
+**Instructions:**
+
+* Create the LobbyController:
+  * At each open, for first it have to create the game instance in the db:
+    * the code is a casual string of six numbers.
+    * the status set in "LOBBY"
+* Create the views.lobby:
+  * Every time a player registers himself, in the page must display tha name.
+    * all the names are displayed at the same time.
+  * each player is a card which displays the name of him.
+  * in top of the view there are the name of the game "Manager Live" and the code of the game.
+  * Contains a button that send the HTTP request to PSOT "/lobby/start":
+    * redirect the main screen to the mainPage view.
+
+## Player Lobby
+
+**Goal:**
+
+Implements the Player Lobby where the player can see the capital received. Follow the instructions on "specs/openAPI.yaml" and REQ-F01 on "specs/Requiremens.md". The path is GET "/playerLobby".
+
+**Instructions:**
+
+* Create the PlayerLobbyController:
+  * select player's name and capital
+* Create views.playerLobby:
+  * show a card with the name and the received capital
+  * the player do not have any ways to proceed
+  * the player will be redirected to "/dashboard" via JS when the admin select the submit button in the lobby.
+
+## News section
+
+**Goal:**
+
+The News section shows the events and the notifications. Follow the instruction of REQ-F05 in "specs/Requirements.md".
+
+**Instructions:**
+
+* Update the NewsController:
+  * fetch the player
+  * has to select every event on events table
+* In the view.news:
+  * each news (event or notification) must be a card with two sections: title and description.
+  * only the notifications must be clickable.
+  * the view is a scroll view.
+  * every player can see the events
+  * only the receiver can see "BUY_REQUEST" notifications
+  * every player can see "SELL_PROPOSAL" notifications
+  * has filters:
+    * news type: event/notification
+    * notification type
+
+## Notifications
+
+**Goal:**
+
+Implements the Notification mechanism. It is a part of the News section. Follow the instruction on REQ-F05 of "specs/Requirements.md".
+
+**Instructions:**
+
+* Create the NotificationController:
+  * fetch the player
+  * the controller has to select only the pending notifications.
+  * based on the type these notification should be filtered differently for each player
+    * only the receiver can see "BUY_REQUEST" notifications
+    * every player can see "SELL_PROPOSAL" notifications
+* In the view.news:
+  * when a notification is clicked, opens a pop-up with every detail (JSON object "details")
+  * in case of "BUY_REQUEST" there are two buttons "Accept", "Decline"
+    * these button could be active or inactive, based on the reader.
+
+## Operations page
+
+**Goal:**
+
+Implements the operations page where players can buy or sell shares. Follow the instructions on "specs/openAPI.yaml" and REQ-F06 on "specs/Requirements.md".
+
+**Instructions:**
+
+* Update the views.shares_movement:
+  * players can choose if buying from the system or from other players/holdings
+    * in case of players or holdings the player do not complete the operation, the system sends a notification
+    * in case of system, if shares are available, the purchase will be complete (path "/operations/buying")
+  * player can choose if selling to the system or propose to other players
+    * the player can only sell owned shares
+    * if selling to the system the sale will complete directly
+    * if selling to other players, the system will send a notification to other players
+    * in case of sell proposal to other players the price can be changed
+    * in case of selling to the system, the price is established by the system (the price stored, actual price of the shares)

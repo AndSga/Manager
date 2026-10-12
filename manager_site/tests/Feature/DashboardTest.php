@@ -8,16 +8,12 @@ use App\Models\Player;
 use Database\Seeders\CompaniSeeder;
 
 test('unregistered or unauthenticated player cannot access dashboard and receives 401 with location header', function () {
-    $apiResponse = $this->get('/api/v1/dashboard');
-    $apiResponse->assertStatus(401);
-    $apiResponse->assertHeader('Location', '/');
-
-    $webResponse = $this->get('/dashboard');
-    $webResponse->assertStatus(401);
-    $webResponse->assertHeader('Location', '/');
+    $response = $this->get('/dashboard');
+    $response->assertStatus(401);
+    $response->assertHeader('Location', '/');
 });
 
-test('registered player can access GET /api/v1/dashboard and receives 200 rendering all elements correctly', function () {
+test('registered player can access GET /dashboard and receives 200 rendering all elements correctly', function () {
     $this->seed(CompaniSeeder::class);
 
     $player = Player::create([
@@ -28,7 +24,7 @@ test('registered player can access GET /api/v1/dashboard and receives 200 render
         'NOVA_tokens' => 0,
     ]);
 
-    $response = $this->withSession(['player_id' => $player->id])->get('/api/v1/dashboard');
+    $response = $this->withSession(['player_id' => $player->id])->get('/dashboard');
 
     $response->assertOk();
     $response->assertHeader('Content-Type', 'text/html; charset=UTF-8');
@@ -53,12 +49,11 @@ test('registered player can access GET /api/v1/dashboard and receives 200 render
     // Ranking preview
     $response->assertSee('Position - 1');
 
-    // Navigation blocks
-    $response->assertSee('href="#portafoglio"', false);
-    $response->assertSee('href="/api/v1/CompaniesDashboard"', false);
-    $response->assertSee('href="#holding"', false);
-    $response->assertSee('href="#notizie"', false);
-    $response->assertSee('href="#classifica"', false);
+    // Navigation blocks with official OpenAPI routes
+    $response->assertSee('href="/players/'.$player->id.'"', false);
+    $response->assertSee('href="/CompaniesDashboard"', false);
+    $response->assertSee('href="/news"', false);
+    $response->assertSee('href="/ranking"', false);
 });
 
 test('web route /dashboard is accessible by registered player and returns 200', function () {
@@ -96,12 +91,12 @@ test('ranking preview dynamically computes player ranking position', function ()
     ]);
 
     // Player 1 should see Position - 2
-    $response1 = $this->withSession(['player_id' => $player1->id])->get('/api/v1/dashboard');
+    $response1 = $this->withSession(['player_id' => $player1->id])->get('/dashboard');
     $response1->assertOk();
     $response1->assertSee('Position - 2');
 
     // Player 2 should see Position - 1
-    $response2 = $this->withSession(['player_id' => $player2->id])->get('/api/v1/dashboard');
+    $response2 = $this->withSession(['player_id' => $player2->id])->get('/dashboard');
     $response2->assertOk();
     $response2->assertSee('Position - 1');
 });
@@ -140,7 +135,7 @@ test('holding preview displays total shares and capital when player is partner o
         'quantity' => 150,
     ]);
 
-    $response = $this->withSession(['player_id' => $player->id])->get('/api/v1/dashboard');
+    $response = $this->withSession(['player_id' => $player->id])->get('/dashboard');
 
     $response->assertOk();
     $response->assertSee('Holding');
@@ -154,7 +149,7 @@ test('holding card displays "You are not a partner in any holding" and is disabl
         'capital' => 1250000,
     ]);
 
-    $response = $this->withSession(['player_id' => $player->id])->get('/api/v1/dashboard');
+    $response = $this->withSession(['player_id' => $player->id])->get('/dashboard');
 
     $response->assertOk();
     $response->assertSee('You are not a partner in any holding');
@@ -188,7 +183,7 @@ test('holding card contains only names of holdings and links directly to holding
         'own_percentage' => 50.0,
     ]);
 
-    $response = $this->withSession(['player_id' => $player->id])->get('/api/v1/dashboard');
+    $response = $this->withSession(['player_id' => $player->id])->get('/dashboard');
 
     $response->assertOk();
 
@@ -200,7 +195,7 @@ test('holding card contains only names of holdings and links directly to holding
     // Card is enabled and links directly to holdings page without modal
     $response->assertDontSee('id="card-holding" class="nav-block-card card-disabled"', false);
     $response->assertSee('id="card-holding" class="nav-block-card"', false);
-    $response->assertSee('href="/api/v1/'.$player->id.'/holdings"', false);
+    $response->assertSee('href="/players/'.$player->id.'/holdings"', false);
     $response->assertDontSee('openHoldingsModal');
     $response->assertDontSee('id="holdings-modal"', false);
 });
@@ -215,12 +210,12 @@ test('dashboard renders buy/sell shares card and new holding card with expected 
 
     $response->assertOk();
 
-    // 1. First card: Buy/Sell Shares linking to /api/v1/{player_id}/SharesMovement
-    $response->assertSee('href="/api/v1/'.$player->id.'/SharesMovement"', false);
+    // 1. First card: Buy/Sell Shares linking to /operations
+    $response->assertSee('href="/operations"', false);
     $response->assertSee('Buy/Sell Shares');
 
-    // 2. Second card: make holdings with other players linking to /api/v1/{player_id}/NewHolding
-    $response->assertSee('href="/api/v1/'.$player->id.'/NewHolding"', false);
+    // 2. Second card: make holdings with other players linking to /{player_id}/NewHolding
+    $response->assertSee('href="/'.$player->id.'/NewHolding"', false);
     $response->assertSee('New Holding');
     $response->assertSee('Make holdings with other players');
 });

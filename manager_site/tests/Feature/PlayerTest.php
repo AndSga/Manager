@@ -11,7 +11,7 @@ test('if the player is not register send 401 code', function () {
         'capital' => 1250000,
     ]);
 
-    $response = $this->get('/api/v1/'.$player->id);
+    $response = $this->get('/players/'.$player->id);
 
     $response->assertStatus(401);
     $response->assertHeader('Location', '/');
@@ -25,20 +25,20 @@ test('if data are not correct send a 400 code', function () {
 
     // Stringa non numerica passata come player_id
     $responseInvalid = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/invalid');
+        ->get('/players/invalid');
 
     $responseInvalid->assertStatus(400);
     $responseInvalid->assertHeader('Location', '/dashboard');
 
     // ID non positivo (zero o negativo)
     $responseZero = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/0');
+        ->get('/players/0');
 
     $responseZero->assertStatus(400);
     $responseZero->assertHeader('Location', '/dashboard');
 
     $responseNegative = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/-10');
+        ->get('/players/-10');
 
     $responseNegative->assertStatus(400);
     $responseNegative->assertHeader('Location', '/dashboard');
@@ -52,7 +52,7 @@ test('if the page not exists send 404 code', function () {
 
     // Richiesta di id di giocatore non esistente
     $response = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/999999');
+        ->get('/players/999999');
 
     $response->assertStatus(404);
     $response->assertHeader('Location', '/dashboard');
@@ -88,7 +88,7 @@ test('if data are received correctly send a 200 code', function () {
     }
 
     $response = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/'.$player->id);
+        ->get('/players/'.$player->id);
 
     $response->assertOk();
     $response->assertHeader('Content-Type', 'text/html; charset=UTF-8');
@@ -139,7 +139,7 @@ test('if player owns companies render owned company cards with all details and l
     ]);
 
     $response = $this->withSession(['player_id' => $player->id])
-        ->get('/api/v1/'.$player->id);
+        ->get('/players/'.$player->id);
 
     $response->assertOk();
 
@@ -158,5 +158,5 @@ test('if player owns companies render owned company cards with all details and l
     $response->assertSee('1,0%'); // Apple inactivity penalty
 
     // Link per andare alla pagina dell'azienda
-    $response->assertSee('/api/v1/CompaniesDashboard/'.$apple->id);
+    $response->assertSee('/CompaniesDashboard/'.$apple->id);
 });
