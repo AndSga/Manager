@@ -322,3 +322,51 @@ test('accept fails if buyer capital is insufficient', function () {
     expect((float) $buyer->fresh()->capital)->toBe(100.0);
     expect($notif->fresh()->status)->toBe(Notification::STATUS_PENDING);
 });
+
+test('HOLDING_PARTNERSHIP notifications are visible only to receiver and sender, and only receiver can respond', function () {
+    $creator = Player::create(['name' => 'Creator', 'capital' => 1000000]);
+    $invited = Player::create(['name' => 'Invited', 'capital' => 1000000]);
+    $stranger = Player::create(['name' => 'Stranger', 'capital' => 1000000]);
+
+    $notif = Notification::create([
+        'turn_number' => 1,
+        'type' => Notification::TYPE_HOLDING_PARTNERSHIP,
+        'sender_type' => 'PLAYER',
+        'sender_id' => $creator->id,
+        'receiver_type' => 'PLAYER',
+        'receiver_id' => $invited->id,
+        'status' => Notification::STATUS_PENDING,
+        'title' => 'Richiesta partnership per Nuova Holding',
+        'details' => [
+            'proposal_id' => 'prop_test_123',
+            'holding_name' => 'Nuova Holding',
+            'creator_id' => $creator->id,
+            'creator_name' => $creator->name,
+            'contributed_capital' => 200000,
+            'partners' => [
+                ['player_id' => $creator->id, 'name' => $creator->name, 'contributed_capital' => 300000, 'own_percentage' => 60.0],
+                ['player_id' => $invited->id, 'name' => $invited->name, 'contributed_capital' => 200000, 'own_percentage' => 40.0],
+            ],
+        ],
+    ]);
+
+    // 1. Invited player can view and can respond
+    $resInvited = $this->withSession(['player_id' => $invited->id])->getJson("/notifications/{$notif->id}");
+    $resInvited->assertStatus(200);
+    expect($resInvited->json('can_respond'))->toBeTrue();
+
+    // 2. Creator (sender) can view, but cannot respond to their own invitation
+    $resCreator = $this->withSession(['player_id' => $creator->id])->getJson("/notifications/{$notif->id}");
+    $resCreator->assertStatus(200);
+    expect($resCreator->json('can_respond'))->toBeFalse();
+
+    // 3. Stranger cannot view (403)
+    $resStranger = $this->withSession(['player_id' => $stranger->id])->getJson("/notifications/{$notif->id}");
+    $resStranger->assertStatus(403);
+
+    // 4. Stranger cannot respond (403)
+    $resStrangerAction = $this->withSession(['player_id' => $stranger->id])
+        ->postJson("/notifications/{$notif->id}/respond", ['action' => 'accept']);
+    $resStrangerAction->assertStatus(403);
+});
+

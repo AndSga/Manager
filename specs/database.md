@@ -128,7 +128,7 @@
 * id - pk
 * game_id - FK to 'games'
 * turn_number - integer, not null, default 1
-* type - (BUY_REQUEST, SELL_PROPOSAL)
+* type - (BUY_REQUEST, SELL_PROPOSAL, HOLDING_PARTNERSHIP)
 * sender - morph, FK from 'players' and 'holders'
 * receiver - morph, FK from 'players' and 'holders', nullable
 * status - (PENDING, ACCEPTED, REJECTED, CANCELLED)

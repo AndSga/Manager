@@ -29,7 +29,7 @@ class NotificationFactory extends Factory
         return [
             'game_id' => Game::factory(),
             'turn_number' => 1,
-            'type' => fake()->randomElement([Notification::TYPE_BUY_REQUEST, Notification::TYPE_SELL_PROPOSAL]),
+            'type' => fake()->randomElement([Notification::TYPE_BUY_REQUEST, Notification::TYPE_SELL_PROPOSAL, Notification::TYPE_HOLDING_PARTNERSHIP]),
             'sender_type' => 'PLAYER',
             'sender_id' => Player::factory(),
             'receiver_type' => 'PLAYER',

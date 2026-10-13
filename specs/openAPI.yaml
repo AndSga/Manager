@@ -409,7 +409,7 @@ paths:
         content:
           '*/*':
             schema:
-              $ref: "#/components/schemas/BuyObject"
+              $ref: "#/components/schemas/TradeNotificationObject"
       responses:
         '303':
           description: purchase done correctly
@@ -441,7 +441,7 @@ paths:
         content:
           '*/*':
             schema:
-              $ref: "#/components/schemas/SellObject"
+              $ref: "#/components/schemas/TradeNotificationObject"
       responses:
         '303':
           description: sale done correctly
@@ -465,6 +465,44 @@ paths:
               schema:
                 type: string
 
+  /newHoldings:
+    get:
+      summary: page to create new holdings
+      responses:
+        '200':
+          description: page recovered correctly
+          content:
+            text/html:
+              schema:
+                type: string
+        '401':
+          description: player not registerd
+          headers:
+            Location:
+              description: redirecting to registration page
+              schema:
+                type: string
+        '404':
+          description: page not found
+
+  /newHoldings/create:
+    post:
+      summary: creation and sending notification
+      requestBody:
+        required: true
+        content:
+          '*/*':
+            schema:
+              $ref: "#/components/schemas/HoldingNotificationObject"
+      responses:
+        '303':
+          description: notification sended
+          headers:
+            Location:
+              description: redirecting to the dashboard
+              schema:
+                type: string
+
 components:
   schemas:
     RegistrationRequest:
@@ -484,25 +522,13 @@ components:
           maxLength: 6
           example: "123456"
 
-    BuyObject:
+    TradeNotificationObject:
       type: object
       required:
-        - seller_id
-        - seller_type
-        - buyer_type
         - company_id
         - quantity
         - price
       properties:
-        seller_id:
-          description: Id of who is selling (company or player or holding)
-          type: integer
-        seller_type:
-          description: enum of [PLAYER, HOLDING, COMPANY]
-          type: string
-        buyer_type:
-          description: enum of [PLAYER, HOLDING, COMPANY]
-          type: string
         company_id:
           description: Id of the company whose shares are buying
           nullable: true
@@ -515,33 +541,28 @@ components:
           type: number
           format: float
 
-    SellObject:
+    HoldingNotificationObject:
       type: object
       required:
-        - seller_type
-        - buyer_id
-        - buyer_type
-        - company_id
-        - quantity
-        - price
+        - partners
+        - holding_name
       properties:
-        seller_type:
-          description: enum of [PLAYER, HOLDING, COMPANY]
+        partners:
+          description: List of partners
+          minItems: 2
+          maxItems: 4
+          type: array
+          items:
+            type: object
+            required:
+              - player_id
+              - contributed_capital
+            properties:
+              player_id:
+                type: integer
+              contributed_capital:
+                type: number
+                format: float
+                minimum: 1.00
+        holding_name:
           type: string
-        buyer_id:
-          description: Id of who is buying (company or player or holding)
-          type: integer
-        buyer_type:
-          description: enum of [PLAYER, HOLDING, COMPANY]
-          type: string
-        company_id:
-          description: Id of the company whose shares are selling
-          nullable: true
-          type: integer
-        quantity:
-          description: quantity of shares sold
-          type: integer
-        price:
-          description: price of a single share
-          type: number
-          format: float

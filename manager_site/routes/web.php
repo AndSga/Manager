@@ -70,6 +70,9 @@ Route::post('/SharesMovement/{player_id}', [SharesMovementController::class, 'st
 Route::get('/{player_id}/SharesMovement', [SharesMovementController::class, 'create']);
 Route::post('/{player_id}/SharesMovement', [SharesMovementController::class, 'store']);
 
+Route::get('/newHoldings', [HoldingController::class, 'newHoldings'])->name('newHoldings');
+Route::post('/newHoldings/create', [HoldingController::class, 'createHolding'])->name('newHoldings.create');
+
 Route::get('/NewHolding/{player_id?}', [NewHoldingController::class, 'create'])->name('new_holding');
 Route::post('/NewHolding/{player_id?}', [NewHoldingController::class, 'store'])->name('new_holding.store');
 Route::get('/{player_id}/NewHolding', [NewHoldingController::class, 'create']);

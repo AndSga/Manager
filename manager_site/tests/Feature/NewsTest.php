@@ -286,3 +286,40 @@ test('filters by news type and notification type work correctly', function () {
     $responseSellOnly->assertStatus(200);
     $responseSellOnly->assertDontSee('Notifica Filtro BuyRequest');
 });
+
+test('only receiver and sender can see HOLDING_PARTNERSHIP notifications in news feed', function () {
+    $creator = Player::create(['name' => 'HoldingCreator', 'capital' => 1000000]);
+    $invited = Player::create(['name' => 'HoldingInvited', 'capital' => 1000000]);
+    $bystander = Player::create(['name' => 'HoldingBystander', 'capital' => 1000000]);
+
+    Notification::create([
+        'turn_number' => 1,
+        'type' => Notification::TYPE_HOLDING_PARTNERSHIP,
+        'sender_type' => 'PLAYER',
+        'sender_id' => $creator->id,
+        'receiver_type' => 'PLAYER',
+        'receiver_id' => $invited->id,
+        'status' => Notification::STATUS_PENDING,
+        'title' => 'Richiesta Partnership Holding Omega',
+        'details' => [
+            'holding_name' => 'Holding Omega',
+            'contributed_capital' => 150000,
+        ],
+    ]);
+
+    // Invited player can see it
+    $resInvited = $this->withSession(['player_id' => $invited->id])->get('/news');
+    $resInvited->assertStatus(200);
+    $resInvited->assertSee('Richiesta Partnership Holding Omega');
+
+    // Creator (sender) can see it
+    $resCreator = $this->withSession(['player_id' => $creator->id])->get('/news');
+    $resCreator->assertStatus(200);
+    $resCreator->assertSee('Richiesta Partnership Holding Omega');
+
+    // Bystander CANNOT see it
+    $resBystander = $this->withSession(['player_id' => $bystander->id])->get('/news');
+    $resBystander->assertStatus(200);
+    $resBystander->assertDontSee('Richiesta Partnership Holding Omega');
+});
+

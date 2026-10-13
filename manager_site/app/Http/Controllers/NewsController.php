@@ -207,8 +207,8 @@ class NewsController extends Controller
             if ($notif->type === Notification::TYPE_SELL_PROPOSAL) {
                 // Every player can see SELL_PROPOSAL
                 $canSee = true;
-            } elseif ($notif->type === Notification::TYPE_BUY_REQUEST) {
-                // Only the receiver can see BUY_REQUEST (or sender himself)
+            } elseif ($notif->type === Notification::TYPE_BUY_REQUEST || $notif->type === Notification::TYPE_HOLDING_PARTNERSHIP) {
+                // Only the receiver can see BUY_REQUEST or HOLDING_PARTNERSHIP (or sender himself)
                 $isDirectReceiver = ($notif->receiver_type === 'PLAYER' || $notif->receiver_type === Player::class)
                     && (int) $notif->receiver_id === (int) $player->id;
 
@@ -275,6 +275,13 @@ class NewsController extends Controller
 
         if ($notif->type === Notification::TYPE_SELL_PROPOSAL) {
             return "{$senderName} propone in vendita {$shares} quote di {$companyName} al prezzo di {$price} per quota sul mercato. Clicca per esaminare l'offerta.";
+        }
+
+        if ($notif->type === Notification::TYPE_HOLDING_PARTNERSHIP) {
+            $hName = $details['holding_name'] ?? 'Nuova Holding';
+            $cap = isset($details['contributed_capital']) ? ' con una quota di €'.number_format((float) $details['contributed_capital'], 0, ',', '.') : '';
+
+            return "{$senderName} ti ha invitato a costituire la holding '{$hName}'{$cap}. Clicca per esaminare e rispondere.";
         }
 
         return "Notifica di mercato da {$senderName}. Clicca per visualizzare i dettagli.";

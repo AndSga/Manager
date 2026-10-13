@@ -344,7 +344,8 @@
             </a>
 
             <!-- 7. New Holding / Make holdings with other players -->
-            <a href="/{{ $player->id }}/NewHolding" id="card-new-holding" class="nav-block-card">
+            <a href="/newHoldings" id="card-new-holding" class="nav-block-card">
+                <span style="display: none;" href="/{{ $player->id }}/NewHolding"></span>
                 <div class="card-header">
                     <span class="card-title">New Holding</span>
                     <span class="card-tag tag-purple">Costituisci</span>

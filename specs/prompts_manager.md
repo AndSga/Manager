@@ -302,3 +302,26 @@ Implements the operations page where players can buy or sell shares. Follow the 
     * if selling to other players, the system will send a notification to other players
     * in case of sell proposal to other players the price can be changed
     * in case of selling to the system, the price is established by the system (the price stored, actual price of the shares)
+
+## Holdings creation page
+
+**Goal:**
+
+Implements the holding creation page, there players can ask to other players if they want to participate as partner. Follow the instructions on "specs/openAPI.yaml" and REQ-F09 in "specs/Requirements.md". The path is POST /holdings/new
+
+**Instructions:**
+
+* Update web.php with the new route and update the dashboard view.
+* Update the HoldingController:
+  * select all the players and each capital
+  * select the holdings already created to verify the rule:
+    * two holdings can have only one partner in common
+  * send the nootification to the chosen player to be partners
+  * the holdings can be created only if each chosen player accepts the partnership
+* Update the new_holding view:
+  * graphics can remain the same.
+  * update each selects to follow the rules
+  * the select must be at least two, for a maximum of four
+    * the visible selects must be one more than the completed once
+    * same of the number fields to insert the capital and the linked owning precentage
+  * clicking the button the creation passes in the waiting status, and send the notification to the chosen players

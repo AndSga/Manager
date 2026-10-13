@@ -42,6 +42,7 @@ class Notification extends Model
 
     public const TYPE_BUY_REQUEST = 'BUY_REQUEST';
     public const TYPE_SELL_PROPOSAL = 'SELL_PROPOSAL';
+    public const TYPE_HOLDING_PARTNERSHIP = 'HOLDING_PARTNERSHIP';
 
     public const STATUS_PENDING = 'PENDING';
     public const STATUS_ACCEPTED = 'ACCEPTED';

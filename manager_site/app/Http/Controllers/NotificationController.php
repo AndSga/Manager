@@ -9,6 +9,7 @@ use App\Models\Holding;
 use App\Models\HoldingMember;
 use App\Models\Notification;
 use App\Models\Player;
+use App\Http\Controllers\HoldingController;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,8 +56,8 @@ class NotificationController extends Controller
                 return true;
             }
 
-            if ($notif->type === Notification::TYPE_BUY_REQUEST) {
-                // Only the receiver can see BUY_REQUEST (or the sender)
+            if ($notif->type === Notification::TYPE_BUY_REQUEST || $notif->type === Notification::TYPE_HOLDING_PARTNERSHIP) {
+                // Only the receiver can see BUY_REQUEST or HOLDING_PARTNERSHIP (or the sender)
                 $isDirectReceiver = ($notif->receiver_type === 'PLAYER' || $notif->receiver_type === Player::class)
                     && (int) $notif->receiver_id === (int) $player->id;
 
@@ -107,7 +108,7 @@ class NotificationController extends Controller
         }
 
         // Authorization check for visibility
-        if ($notification->type === Notification::TYPE_BUY_REQUEST) {
+        if ($notification->type === Notification::TYPE_BUY_REQUEST || $notification->type === Notification::TYPE_HOLDING_PARTNERSHIP) {
             $holdingIds = $player->holdings()->pluck('holdings.id')->all();
 
             $isDirectReceiver = ($notification->receiver_type === 'PLAYER' || $notification->receiver_type === Player::class)
@@ -194,6 +195,27 @@ class NotificationController extends Controller
         if ($action === 'decline' || $action === 'rifiuta') {
             $notification->update(['status' => Notification::STATUS_REJECTED]);
 
+            if ($notification->type === Notification::TYPE_HOLDING_PARTNERSHIP) {
+                $details = is_array($notification->details) ? $notification->details : [];
+                $proposalId = $details['proposal_id'] ?? null;
+                if ($proposalId) {
+                    Notification::where('type', Notification::TYPE_HOLDING_PARTNERSHIP)
+                        ->where('details->proposal_id', $proposalId)
+                        ->where('status', Notification::STATUS_PENDING)
+                        ->update(['status' => Notification::STATUS_CANCELLED]);
+                }
+
+                if ($request->wantsJson()) {
+                    return response()->json([
+                        'success' => true,
+                        'message' => 'Richiesta di partnership rifiutata',
+                        'notification' => $notification->fresh(),
+                    ]);
+                }
+
+                return redirect('/news')->with('success', 'Richiesta di partnership rifiutata.');
+            }
+
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => true,
@@ -205,7 +227,52 @@ class NotificationController extends Controller
             return redirect('/news')->with('success', 'Richiesta di acquisto rifiutata.');
         }
 
-        // Handle Accept
+        // Handle Accept for HOLDING_PARTNERSHIP
+        if ($notification->type === Notification::TYPE_HOLDING_PARTNERSHIP) {
+            $notification->update(['status' => Notification::STATUS_ACCEPTED]);
+
+            $details = is_array($notification->details) ? $notification->details : [];
+            $proposalId = $details['proposal_id'] ?? null;
+            $allAccepted = false;
+            $createdHolding = null;
+
+            if ($proposalId) {
+                $proposalNotifications = Notification::where('type', Notification::TYPE_HOLDING_PARTNERSHIP)
+                    ->where('details->proposal_id', $proposalId)
+                    ->get();
+
+                $stillPending = $proposalNotifications->where('status', '!=', Notification::STATUS_ACCEPTED)->count();
+
+                if ($stillPending === 0) {
+                    $allAccepted = true;
+                    // Every chosen partner has accepted! Create holding in database.
+                    $createdHolding = HoldingController::finalizeHoldingCreation($notification);
+                }
+            }
+
+            $holdingName = $details['holding_name'] ?? 'Holding';
+
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => $allAccepted
+                        ? "Richiesta di partnership accettata. Tutti i soci hanno confermato: Holding '{$holdingName}' costituita con successo!"
+                        : 'Richiesta di partnership accettata. In attesa della conferma degli altri soci.',
+                    'holding_created' => $allAccepted,
+                    'holding' => $createdHolding,
+                    'notification' => $notification->fresh(),
+                ]);
+            }
+
+            return redirect('/news')->with(
+                'success',
+                $allAccepted
+                    ? "Richiesta di partnership accettata. Tutti i soci hanno confermato: Holding '{$holdingName}' costituita!"
+                    : 'Richiesta di partnership accettata. In attesa della conferma degli altri soci.'
+            );
+        }
+
+        // Handle Accept for BUY_REQUEST
         $details = is_array($notification->details) ? $notification->details : [];
         $companyId = $details['company_id'] ?? null;
         $quantity = (int) ($details['quantity'] ?? $details['shares'] ?? 0);
@@ -304,6 +371,11 @@ class NotificationController extends Controller
     {
         if ($notification->status !== Notification::STATUS_PENDING) {
             return false;
+        }
+
+        if ($notification->type === Notification::TYPE_HOLDING_PARTNERSHIP) {
+            return ($notification->receiver_type === 'PLAYER' || $notification->receiver_type === Player::class)
+                && (int) $notification->receiver_id === (int) $player->id;
         }
 
         if ($notification->type !== Notification::TYPE_BUY_REQUEST) {

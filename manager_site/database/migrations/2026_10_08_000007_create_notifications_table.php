@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('game_id')->nullable()->constrained('games')->cascadeOnDelete();
             $table->integer('turn_number')->default(1);
-            $table->enum('type', ['BUY_REQUEST', 'SELL_PROPOSAL']);
+            $table->enum('type', ['BUY_REQUEST', 'SELL_PROPOSAL', 'HOLDING_PARTNERSHIP']);
             $table->morphs('sender');
             $table->nullableMorphs('receiver');
             $table->enum('status', ['PENDING', 'ACCEPTED', 'REJECTED', 'CANCELLED'])->default('PENDING');

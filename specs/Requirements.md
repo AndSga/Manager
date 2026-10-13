@@ -127,12 +127,50 @@ Queste impostazioni saranno valide sia per le vendite sia per gli acquisti.
 - Se le azioni vengono vendute al sistema il prezzo è bloccato con quello attuale.
 - Se le azioni vengono vendute ad un giocatore il prezzo si può stabilire liberamente.
 
+## REQ-F09 - Formazione delle holding
+
+**Descrizione:** Nella sezione "New Holding" sarà possibile fondare nuove holding con i giocatori.
+
+**Informazioni di visualizzazione:**
+
+- Non si potranno fare holding con il sistema come socio.
+- Ogni giocatore dovrà definire una quota (parte del proprio capitale) per fare parte della holding.
+  - il rapporto tra il capitale definisce la percentuale di proprietà.
+    - socio A €10.000, socio B €10.000, socio C €10.000: soci al 33,3% ciascuno.
+    - socio A €10.000, socio B €7.500, socio C €2.500: socio A ha il 50%, socio B il 37,5%, socio C il 12,5%.
+  - ciascun giocatore può investire una cifra minore o uguale al capitale attuale.
+- La holding deve avere almeno due soci, al massimo 4.
+- Solo i soci di maggioranza e i soci parietari potranno agire direttamente con la holding.
+  - i soci di minoranza non possono agire con il capitale della holding.
+- Un giocatore può essere partner di più holding.
+  - giocatori soci in una holding non possono crearne una identica
+  - due holding possono avere un solo socio in comune
+    - holding A 4 soci; holding B 2 soci. A e B possono avere un solo socio in comune.
+- Le holding possono agire nel mercato come giocatori
+  - comprare e vendere azioni, diventare proprietari di aziende, essere soci di altre holding.
+- Quando un giocatore compila il form per la holding, non viene formata subito
+  - viene inviata una richiesta di partnership ai giocatori indicati come soci
+  - se tutti accettano viene formata la holding.
+  - se non tutti accettano la holding non si forma.
+- I giocatori si confrontano in live, poi uno compila il form e invia la notifica; gli altri confermano
+
 ## TO DO
 
 - Creare la tabella delle transazioni
 - Definire che le notifiche create dalla sezione delle operazioni devono essere conservate nel database nella tabella notifications
+
 - Sistemare opzione di selezione giocatori per la vendita
   - Si può selezionare il sistema oppure la notifica, non la vendita diretta ad un giocatore
+
 - Creare tabella players_history con nome, game_id, posizione finale e capitale finale
   - Al termine di ogni parita va aggiornata la tabella players_history e poi pulita la tabella players
   - La tabella players è temporanea e univoca per ogni partita
+
+- Rimuovere dalle holding la selezione del sistema. Solo con altri giocatori
+
+- definre che per trattative con altri giocatori la notifica non crea l'istanza sulla tabella delle transazioni ma un record nelle notifiche
+  - la tabella transazioni viene riempita tramite le risposte alle notifiche
+  
+- Le notifiche le possono ricevere solo i receiver, non i sender.
+  - migliorare la grafica
+  - integrare i bottoni di risposta
