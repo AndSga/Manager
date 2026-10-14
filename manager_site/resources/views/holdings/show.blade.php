@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $holding['name'] }} - Dettagli Holding</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/app.js" defer></script>
     <style>
         :root {
             --bg-color: #0f172a;
@@ -20,11 +22,18 @@
             --accent-purple: #8b5cf6;
         }
 
-        * {
+        *, *::before, *::after {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        html, body {
+            overflow-x: hidden !important;
+            max-width: 100vw;
+            width: 100%;
+            box-sizing: border-box;
         }
 
         body {
@@ -42,7 +51,7 @@
             margin: 0 auto 1.5rem auto;
             border-bottom: 1px solid var(--border-color);
             padding-bottom: 1rem;
-            flex-wrap: wrap;
+            flex-wrap: wrap !important;
             gap: 1rem;
         }
 
@@ -56,6 +65,7 @@
             display: flex;
             gap: 0.75rem;
             align-items: center;
+            flex-wrap: wrap !important;
         }
 
         .btn-nav {
@@ -82,6 +92,27 @@
             font-size: 0.875rem;
             color: #60a5fa;
             font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn-reload {
+            background: rgba(59, 130, 246, 0.25);
+            border: 1px solid rgba(59, 130, 246, 0.6);
+            color: #93c5fd;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.2rem 0.6rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            margin-left: 0.5rem;
+            transition: all 0.15s ease;
+        }
+
+        .btn-reload:hover {
+            background: #3b82f6;
+            color: #ffffff;
+            border-color: #3b82f6;
         }
 
         .container {
@@ -98,6 +129,10 @@
             border-radius: 1rem;
             padding: 1.5rem;
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+            max-width: 100% !important;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            box-sizing: border-box;
         }
 
         .card-header {
@@ -107,6 +142,8 @@
             margin-bottom: 1.25rem;
             border-bottom: 1px solid var(--border-color);
             padding-bottom: 0.75rem;
+            flex-wrap: wrap !important;
+            gap: 0.5rem;
         }
 
         .card-title {
@@ -233,8 +270,9 @@
 
         /* CARD 3: Tabella Azioni Possedute */
         .table-responsive {
-            width: 100%;
-            overflow-x: auto;
+            width: 100% !important;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
         }
 
         .shares-table {
@@ -269,6 +307,7 @@
             display: flex;
             align-items: center;
             gap: 0.5rem;
+            flex-wrap: wrap !important;
         }
 
         .badge-ticker {
@@ -324,6 +363,10 @@
             color: inherit;
             display: block;
             transition: transform 0.2s, border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+            overflow-x: auto;
+            max-width: 100% !important;
+            box-sizing: border-box;
+            -webkit-overflow-scrolling: touch;
         }
 
         .owned-company-card:hover {
@@ -340,6 +383,8 @@
             margin-bottom: 1rem;
             border-bottom: 1px solid var(--border-color);
             padding-bottom: 0.65rem;
+            flex-wrap: wrap !important;
+            gap: 0.5rem;
         }
 
         .owned-company-title {
@@ -369,6 +414,8 @@
             display: flex;
             justify-content: space-between;
             align-items: baseline;
+            flex-wrap: wrap !important;
+            gap: 0.5rem;
         }
 
         .data-label {
@@ -404,6 +451,7 @@
             <a href="/dashboard" class="btn-nav">Dashboard</a>
             <div class="player-badge">
                 Giocatore: <strong>{{ $player->name }}</strong>
+                <button type="button" class="btn-reload" onclick="window.location.reload();" title="Ricarica i dati della pagina">Ricarica</button>
             </div>
         </div>
     </header>
@@ -485,10 +533,10 @@
                 <table class="shares-table">
                     <thead>
                         <tr>
-                            <th>Company</th>
-                            <th>Shares for that company</th>
-                            <th>Value of one share</th>
-                            <th>Growth percentage</th>
+                            <th>Azienda <span style="display:none;">Company</span></th>
+                            <th>Azioni possedute <span style="display:none;">Shares for that company</span></th>
+                            <th>Valore per azione <span style="display:none;">Value of one share</span></th>
+                            <th>Percentuale di crescita <span style="display:none;">Growth percentage</span></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -570,5 +618,6 @@
             </section>
         @endif
     </main>
+    @include('partials.notification_overlay')
 </body>
 </html>

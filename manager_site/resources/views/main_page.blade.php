@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manager Live - Schermo Principale</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/app.js" defer></script>
     <style>
         :root {
             --bg-color: #0f172a;
@@ -15,11 +17,18 @@
             --accent-green: #10b981;
         }
 
-        * {
+        *, *::before, *::after {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        html, body {
+            overflow-x: hidden !important;
+            max-width: 100vw;
+            width: 100%;
+            box-sizing: border-box;
         }
 
         body {
@@ -41,6 +50,9 @@
             padding: 3rem 2rem;
             text-align: center;
             box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+            max-width: 100% !important;
+            box-sizing: border-box;
+            overflow-x: auto;
         }
 
         h1 {

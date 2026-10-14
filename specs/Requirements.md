@@ -154,9 +154,33 @@ Queste impostazioni saranno valide sia per le vendite sia per gli acquisti.
   - se non tutti accettano la holding non si forma.
 - I giocatori si confrontano in live, poi uno compila il form e invia la notifica; gli altri confermano
 
+## REQ-F10 - Accettazione e rifiuti notifiche
+
+**Descrizione:** I giocatori devono poter rifiutare o accettare le proposte ricevute nelle notifiche.
+
+**Informazioni di visualizzazione:**
+
+- Nelle "BUY_REQUEST" e "HOLDING_PARTNERSHIP" ci saranno due bottoni: 'Accetta', 'Rifiuta'.
+  - In caso di click su 'Accetta' la proposta ricevuta viene confermata e si creerà la riga nella tabella corrispondente:
+    - in caso di transazione ("BUY_REQUEST") si creerà l'istanza nella tabella 'transactions'
+    - in caso di formazione di holding ("HOLDING_PARTNERSHIP"), alla risposta affermativa di tutti i partner si creeranno le righe nella tabella 'holdings' e 'holding_members'
+    - la notifica cambia l'attributo 'status' in "ACCEPTED"
+  - per la creazione usa il riferimento 'notification_id', seleziona i dati dalla riga corrispondente per completare la riga di transactions
+  - in caso di rifiuto non verrà formato nulla
+    - la notifica cambia l'attributo 'status' in "REJECTED"
+  - Per l'accettazione si procederà con il path POST /news/accept
+  - Per il rifiuto si procedere con il path POST /news/deny
+  - Verrà inviata una notifica a chi ha fatto la richiesta iniziale con l'esito
+    - in caso di rifiuto viene inviata la sola notifica
+    - in caso di accettazione viene inviata la notifica e creata la riga nella tabella corrispondente
+- Nelle "SELL_PROPOSAL" ci sarà un solo bottone "Proponi" che reindirizza alla sezione di vendita
+  - il form si completerà in automatico con i dati inseriti dal venditore nella "SELL_PROPOSAL"
+  - i giocatori interessati tratteranno in live prezzi e quantità delle azioni
+  - invieranno una proposta di vendita
+  - il venditore risponderà alla notifica
+
 ## TO DO
 
-- Creare la tabella delle transazioni
 - Definire che le notifiche create dalla sezione delle operazioni devono essere conservate nel database nella tabella notifications
 
 - Sistemare opzione di selezione giocatori per la vendita
@@ -165,12 +189,6 @@ Queste impostazioni saranno valide sia per le vendite sia per gli acquisti.
 - Creare tabella players_history con nome, game_id, posizione finale e capitale finale
   - Al termine di ogni parita va aggiornata la tabella players_history e poi pulita la tabella players
   - La tabella players è temporanea e univoca per ogni partita
-
-- Rimuovere dalle holding la selezione del sistema. Solo con altri giocatori
-
-- definre che per trattative con altri giocatori la notifica non crea l'istanza sulla tabella delle transazioni ma un record nelle notifiche
-  - la tabella transazioni viene riempita tramite le risposte alle notifiche
   
 - Le notifiche le possono ricevere solo i receiver, non i sender.
   - migliorare la grafica
-  - integrare i bottoni di risposta

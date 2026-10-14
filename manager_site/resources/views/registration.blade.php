@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manager Live - Registrazione Giocatore</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/app.js" defer></script>
     <style>
         :root {
             --bg-color: #0f172a;
@@ -17,11 +19,18 @@
             --success: #10b981;
         }
 
-        * {
+        *, *::before, *::after {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        html, body {
+            overflow-x: hidden !important;
+            max-width: 100vw;
+            width: 100%;
+            box-sizing: border-box;
         }
 
         body {
@@ -42,6 +51,9 @@
             border-radius: 1rem;
             padding: 2rem 1.5rem;
             box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+            max-width: 100% !important;
+            box-sizing: border-box;
+            overflow-x: auto;
         }
 
         .header {
@@ -60,40 +72,6 @@
         .header p {
             color: var(--text-muted);
             font-size: 0.95rem;
-        }
-
-        .starter-kit-card {
-            background: rgba(59, 130, 246, 0.08);
-            border: 1px solid rgba(59, 130, 246, 0.2);
-            border-radius: 0.75rem;
-            padding: 1rem;
-            margin-bottom: 1.5rem;
-            font-size: 0.875rem;
-        }
-
-        .starter-kit-card h2 {
-            font-size: 0.9rem;
-            font-weight: 600;
-            color: #60a5fa;
-            margin-bottom: 0.5rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-        }
-
-        .starter-kit-list {
-            list-style: none;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 0.5rem;
-        }
-
-        .starter-kit-item {
-            color: var(--text-muted);
-        }
-
-        .starter-kit-item strong {
-            color: var(--text-main);
-            display: block;
         }
 
         .form-group {
@@ -175,18 +153,6 @@
             <h1>Manager Live</h1>
             <p>Registra il tuo profilo per entrare in partita</p>
         </header>
-<!--
-        <div class="starter-kit-card">
-            <h2>Dotazione iniziale</h2>
-            <ul class="starter-kit-list">
-                <li class="starter-kit-item">Capitale: <strong>€1.250.000</strong></li>
-                <li class="starter-kit-item">Azioni: <strong>0</strong></li>
-                <li class="starter-kit-item">Società: <strong>0</strong></li>
-                <li class="starter-kit-item">Gettoni NOVA: <strong>0</strong></li>
-            </ul>
-        </div>
-!-->
-
         <div id="errorMessage" class="alert-error" role="alert"></div>
 
         <form id="registrationForm" action="{{ route('registration.store') }}" method="POST">

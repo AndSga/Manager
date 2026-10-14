@@ -325,3 +325,66 @@ Implements the holding creation page, there players can ask to other players if 
     * the visible selects must be one more than the completed once
     * same of the number fields to insert the capital and the linked owning precentage
   * clicking the button the creation passes in the waiting status, and send the notification to the chosen players
+
+## Transactions
+
+**Goal:**
+
+Implements the mechanism to store the transactions. Follow paths /operations/buy and /operations/sell in "specs/openAPI.yaml".
+
+**Instructions:**
+
+* Update BuySharesController and SellSharesController
+  * if the target_type is "SYSTEM" creates the transaction instance
+  * if the target_type is "PLAYER" or "HOLDING" create the notification instance
+    * in this case create only the notification, not the transaction
+
+## Notification response
+
+**Goal:**
+
+Implements the mechanism to the notifications response. Follow the instructions in "specs/openAPI.yaml" and REQ-F10 in "specs/Requirements.yaml". Paths are POST /news/accept and POST /new/deny.
+
+**Instructions:**
+
+* Create the AcceptTradeController:
+  * send a notification, without buttons to respond, with the outcome
+  * extract each details using the "notification_id"
+  * create the transaction instance with the extracted details
+* Create the DenyTradeController:
+  * send the notification, withoud buttons to respond, with the outcome
+  * do not creating the transaction
+* HoldingPartnershipController:
+  * extract any partner from the request
+    * check the answer of each
+  * if all the answer ar positive ("Accepted") create the instance in holdings and holding_members
+    * extract the informations using "notification_id"
+    * send to each partner a notification with the outcome, no button to respond
+  * if at least one partner denies
+    * do not create the instance in holdings and holding_members
+    * send a notification to each partner with the outcome
+* Create the ProposalController:
+  * extract the information of the "SELL_PROPOSAL" from the notification
+  * send to the form in the /operations view and complete the fields with the correct values
+
+## Ranking calculation
+
+**Goal:**
+
+Implements the mechanic to calculate the ranking.
+
+**Instructions:**
+
+* Update the RankingController:
+  * select the capital and any share with the current price and the number
+  * to calculate the rank of each player the system have to sum the capital and the total value of the shares:
+    * capital = €1.000.000
+    * shares:
+      * V - 10 - unit price €1.500, total = 10 x 1.500
+      * MA - 15 - unit price €1.000, total = 15 x 1.000
+      * AAPL - 20 - unit price €2.500, total = 20 x 2.500
+    * total assets = 1.000.000 + (10 x 1.500) + (15 x 1.000) + (20 x 2.500)
+  * higher is the total assets value, higher is the ranking position
+* The ranking view:
+  * for each player must be shown the position, the name, the capital and the total number of shares owned
+  * do not show the total assets value

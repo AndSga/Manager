@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Company;
 use App\Models\Game;
 use App\Models\Player;
 use Illuminate\Contracts\View\View;
@@ -72,8 +73,8 @@ class RankingController extends Controller
             }
         }
 
-        // 4. Fetch all players and calculate ranking based on capital
-        $players = Player::all();
+        // 4. Fetch all players with company shares and calculate ranking based on total assets
+        $players = Player::with(['companyShares.company'])->get();
 
         if ($players->isEmpty()) {
             return response('Ranking not found', 404, [
@@ -92,9 +93,10 @@ class RankingController extends Controller
             }
         }
 
-        // Map and extract: name, capital, total shares owned
+        // Map and extract: name, capital, total shares owned, total assets
         $rankingData = $players->map(function (Player $player) use ($activePlayer) {
             $totalShares = $this->calculateTotalShares($player);
+            $totalAssets = $this->calculateTotalAssets($player);
 
             return [
                 'id' => $player->id,
@@ -102,20 +104,25 @@ class RankingController extends Controller
                 'capital' => (float) $player->capital,
                 'formatted_capital' => '€'.number_format($player->capital, 0, ',', '.'),
                 'total_shares' => $totalShares,
+                'total_assets' => $totalAssets,
                 'is_active_player' => ($player->id === $activePlayer->id),
             ];
         });
 
-        // Calculate ranking: sort descending by capital (and total_shares secondary)
+        // Calculate ranking: sort descending by total assets (higher total assets = higher ranking position)
         $sortedRanking = $rankingData->sort(function ($a, $b) {
-            if ($a['capital'] === $b['capital']) {
-                return $b['total_shares'] <=> $a['total_shares'];
+            if ($a['total_assets'] == $b['total_assets']) {
+                if ($a['capital'] == $b['capital']) {
+                    return $b['total_shares'] <=> $a['total_shares'];
+                }
+
+                return $b['capital'] <=> $a['capital'];
             }
 
-            return $b['capital'] <=> $a['capital'];
+            return $b['total_assets'] <=> $a['total_assets'];
         })->values();
 
-        // Assign positions (1, 2, 3...)
+        // Assign positions (1, 2, 3...) - note: do not include or show total assets value in view data
         /** @var list<array{position: int, id: int, name: string, capital: float, formatted_capital: string, total_shares: int, is_active_player: bool}> $ranking */
         $ranking = [];
         $pos = 1;
@@ -144,11 +151,39 @@ class RankingController extends Controller
      */
     protected function calculateTotalShares(Player $player): int
     {
+        if ($player->relationLoaded('companyShares')) {
+            return (int) $player->companyShares->sum('quantity');
+        }
+
         if ($player->exists) {
             return (int) $player->companyShares()->sum('quantity');
         }
 
         return 0;
+    }
+
+    /**
+     * Calculate total value of shares owned by a player (sum of quantity * share unit price).
+     */
+    protected function calculateTotalShareValue(Player $player): float
+    {
+        $shares = $player->relationLoaded('companyShares')
+            ? $player->companyShares
+            : $player->companyShares()->with('company')->get();
+
+        return (float) $shares->sum(function ($share) {
+            $unitPrice = $share->company instanceof Company ? (float) $share->company->shares_value : 0.0;
+
+            return (int) $share->quantity * $unitPrice;
+        });
+    }
+
+    /**
+     * Calculate total assets for ranking: capital + total value of shares.
+     */
+    protected function calculateTotalAssets(Player $player): float
+    {
+        return (float) $player->capital + $this->calculateTotalShareValue($player);
     }
 
     /**

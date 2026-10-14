@@ -64,6 +64,16 @@ class SharesMovementController extends Controller
             $holdingShares[$h->id] = $shares;
         }
 
+        $prefill = [
+            'company_id' => $request->query('company_id') ?? session('prefill.company_id'),
+            'quantity' => $request->query('quantity') ?? $request->query('shares') ?? session('prefill.quantity'),
+            'shares' => $request->query('quantity') ?? $request->query('shares') ?? session('prefill.shares'),
+            'price' => $request->query('price') ?? session('prefill.price'),
+            'seller_id' => $request->query('seller_id') ?? session('prefill.seller_id'),
+            'seller_type' => $request->query('seller_type') ?? session('prefill.seller_type'),
+            'target_type' => $request->query('target_type') ?? $request->query('seller_type') ?? session('prefill.target_type'),
+        ];
+
         return response()->view('operations', [
             'player' => $player,
             'companies' => $companies,
@@ -72,6 +82,7 @@ class SharesMovementController extends Controller
             'otherHoldings' => $otherHoldings,
             'playerShares' => $playerShares,
             'holdingShares' => $holdingShares,
+            'prefill' => $prefill,
         ], 200, [
             'Content-Type' => 'text/html',
         ]);

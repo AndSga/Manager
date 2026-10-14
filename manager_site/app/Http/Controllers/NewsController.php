@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\GameEvent;
+use App\Models\Holding;
 use App\Models\Notification;
 use App\Models\Player;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
@@ -50,14 +52,20 @@ class NewsController extends Controller
     }
 
     /**
-     * Display the list of news (events and notifications).
+     * Display the list of news (events and notifications), or return JSON if requested.
      */
-    public function index(Request $request): View|Response
+    public function index(Request $request): View|Response|JsonResponse
     {
         // 1. Fetch active player and verify registration
         $activePlayer = $this->resolveActivePlayer($request);
 
         if (! $activePlayer instanceof Player) {
+            if ($request->wantsJson()) {
+                return response()->json(['message' => 'Player not registered'], 401, [
+                    'Location' => '/',
+                ]);
+            }
+
             return response('Player not registered', 401, [
                 'Location' => '/',
             ]);
@@ -100,6 +108,16 @@ class NewsController extends Controller
             return true;
         });
 
+        if ($request->wantsJson() || $request->ajax() || $request->query('format') === 'json') {
+            return response()->json([
+                'success' => true,
+                'feed' => array_values($filteredFeed),
+                'events' => $events,
+                'notifications' => $notifications,
+                'count' => count($filteredFeed),
+            ]);
+        }
+
         return response()->view('news', [
             'player' => $activePlayer,
             'feed' => array_values($filteredFeed),
@@ -110,6 +128,16 @@ class NewsController extends Controller
         ], 200, [
             'Content-Type' => 'text/html',
         ]);
+    }
+
+    /**
+     * Dedicated real-time feed endpoint for client polling and real-time updates.
+     */
+    public function feed(Request $request): JsonResponse|Response
+    {
+        $request->headers->set('Accept', 'application/json');
+
+        return $this->index($request);
     }
 
     /**
@@ -194,8 +222,10 @@ class NewsController extends Controller
 
         $holdingIds = $player->holdings()->pluck('holdings.id')->all();
 
-        // Query notifications
-        $query = Notification::query()->with(['sender', 'receiver']);
+        // Query notifications filtered by status PENDING (only pending notifications are shown with action buttons)
+        $query = Notification::query()
+            ->where('status', Notification::STATUS_PENDING)
+            ->with(['sender', 'receiver']);
 
         $notifications = $query->orderBy('id', 'desc')->get();
 
@@ -212,7 +242,7 @@ class NewsController extends Controller
                 $isDirectReceiver = ($notif->receiver_type === 'PLAYER' || $notif->receiver_type === Player::class)
                     && (int) $notif->receiver_id === (int) $player->id;
 
-                $isHoldingReceiver = ($notif->receiver_type === 'HOLDING' || $notif->receiver_type === \App\Models\Holding::class)
+                $isHoldingReceiver = ($notif->receiver_type === 'HOLDING' || $notif->receiver_type === Holding::class)
                     && in_array((int) $notif->receiver_id, $holdingIds, true);
 
                 $isSender = ($notif->sender_type === 'PLAYER' || $notif->sender_type === Player::class)
@@ -251,7 +281,6 @@ class NewsController extends Controller
                 'receiver_type' => $notif->receiver_type,
                 'receiver_id' => $notif->receiver_id,
                 'can_respond' => app(NotificationController::class)->canPlayerRespond($player, $notif),
-                'notification_model' => $notif,
             ];
         }
 

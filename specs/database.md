@@ -135,3 +135,19 @@
 * title - varchar(50), not null
 * details - JSON, not null
 * timestamps
+
+## Table 10 - transactions
+
+**Description:** history of each transaction
+
+**Attributes:**
+
+* id - PK
+* game_id - FK to 'games', not null
+* turn_number - integer, not null, default 1
+* seller - morph FK 'players' or 'holdings', nullable for system
+* buyer - morph FK 'players' or 'holdings', nullable for system
+* company_id - FK to 'companies', not null
+* shares_price - decimal(5,2), not null
+* shares_number - integer, not null, default 1
+* timestamps

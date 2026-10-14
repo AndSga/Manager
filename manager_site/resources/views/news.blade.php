@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Notizie ed Eventi - Manager Live</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/app.js" defer></script>
     <style>
         :root {
             --bg-color: #0f172a;
@@ -29,11 +31,23 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         }
 
+        html {
+            max-width: 100vw;
+            width: 100%;
+            overflow-x: hidden !important;
+            box-sizing: border-box;
+        }
+
         body {
             background-color: var(--bg-color);
             color: var(--text-main);
             min-height: 100vh;
             padding: 1.5rem 1rem;
+            max-width: 100vw;
+            width: 100%;
+            overflow-x: hidden !important;
+            box-sizing: border-box;
+            position: relative;
         }
 
         .header {
@@ -44,7 +58,7 @@
             margin: 0 auto 1.5rem auto;
             border-bottom: 1px solid var(--border-color);
             padding-bottom: 1rem;
-            flex-wrap: wrap;
+            flex-wrap: wrap !important;
             gap: 1rem;
         }
 
@@ -90,6 +104,44 @@
             font-size: 0.875rem;
             color: #60a5fa;
             font-weight: 500;
+        }
+
+        .live-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            color: var(--accent-green);
+            padding: 0.35rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--accent-green);
+            box-shadow: 0 0 8px var(--accent-green);
+            animation: livePulse 1.8s infinite ease-in-out;
+        }
+
+        @keyframes livePulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.35); opacity: 0.5; }
+        }
+
+        @keyframes cardEntrance {
+            from { opacity: 0; transform: translateY(-6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .news-card-new {
+            animation: cardEntrance 0.3s ease-out;
         }
 
         .container {
@@ -314,8 +366,9 @@
             justify-content: center;
             align-items: center;
             z-index: 1000;
-            padding: 1rem;
+            padding: 1.25rem;
             backdrop-filter: blur(4px);
+            overflow-y: auto;
         }
 
         .modal-overlay.active {
@@ -327,7 +380,10 @@
             border: 1px solid var(--border-color);
             border-radius: 1rem;
             width: 100%;
-            max-width: 520px;
+            max-width: 540px;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
             box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.6);
             overflow: hidden;
             animation: modalFadeIn 0.2s ease-out;
@@ -345,6 +401,7 @@
             padding: 1.25rem 1.5rem;
             border-bottom: 1px solid var(--border-color);
             background: rgba(15, 23, 42, 0.4);
+            flex-shrink: 0;
         }
 
         .modal-title {
@@ -371,6 +428,28 @@
             display: flex;
             flex-direction: column;
             gap: 1rem;
+            flex: 1 1 auto;
+            overflow-y: auto;
+            max-height: calc(85vh - 140px);
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .modal-body::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .modal-body::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.3);
+        }
+
+        .modal-body::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 9999px;
+        }
+
+        .modal-body::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.4);
         }
 
         .details-grid {
@@ -408,6 +487,7 @@
             padding: 1.25rem 1.5rem;
             border-top: 1px solid var(--border-color);
             background: rgba(15, 23, 42, 0.4);
+            flex-shrink: 0;
         }
 
         .btn-modal {
@@ -459,6 +539,30 @@
             font-style: italic;
             margin-top: 0.25rem;
         }
+
+        @media (max-width: 768px) {
+            .modal-box {
+                max-height: 92vh;
+                margin: auto;
+            }
+
+            .modal-body {
+                max-height: calc(92vh - 130px);
+                padding: 1.15rem;
+            }
+
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .modal-actions {
+                flex-wrap: wrap;
+            }
+
+            .modal-actions .btn-modal {
+                width: 100%;
+            }
+        }
     </style>
 </head>
 <body>
@@ -468,6 +572,10 @@
             <p>Aggiornamenti in tempo reale su eventi, annunci e notifiche di mercato</p>
         </div>
         <div class="nav-links">
+            <div class="live-indicator">
+                <span class="live-dot"></span>
+                <span>Live</span>
+            </div>
             <a href="/dashboard" class="btn-nav">&larr; Dashboard</a>
             <div class="player-badge">
                 Giocatore: <strong>{{ $player->name }}</strong>
@@ -493,6 +601,7 @@
                     <button type="button" class="btn-filter {{ $filterNotifType === 'all' ? 'active' : '' }}" data-notif-filter="all">Tutte le notifiche</button>
                     <button type="button" class="btn-filter {{ $filterNotifType === 'BUY_REQUEST' ? 'active' : '' }}" data-notif-filter="BUY_REQUEST">Richieste Acquisto</button>
                     <button type="button" class="btn-filter {{ $filterNotifType === 'SELL_PROPOSAL' ? 'active' : '' }}" data-notif-filter="SELL_PROPOSAL">Proposte Vendita</button>
+                    <button type="button" class="btn-filter {{ $filterNotifType === 'HOLDING_PARTNERSHIP' ? 'active' : '' }}" data-notif-filter="HOLDING_PARTNERSHIP">Partnership Holding</button>
                 </div>
             </div>
         </div>
@@ -518,7 +627,7 @@
                     data-clickable="{{ $item['is_clickable'] ? 'true' : 'false' }}"
                     data-is-clickable="{{ $item['is_clickable'] ? 'true' : 'false' }}"
                     @if($isNotification)
-                        onclick="openNotificationModal({{ json_encode($item) }}, {{ ($item['can_respond'] ?? false) ? 'true' : 'false' }})"
+                        onclick="openNotificationModalById('{{ $item['id'] }}')"
                     @endif
                 >
                     <!-- SEZIONE 1: TITOLO -->
@@ -531,6 +640,8 @@
                                     <span class="badge-tag badge-type">Richiesta Acquisto</span>
                                 @elseif($notifType === 'SELL_PROPOSAL')
                                     <span class="badge-tag badge-type">Proposta Vendita</span>
+                                @elseif($notifType === 'HOLDING_PARTNERSHIP')
+                                    <span class="badge-tag badge-type">Partnership Holding</span>
                                 @endif
                             @else
                                 <span class="badge-tag badge-event">{{ $item['category'] ?? 'Evento' }}</span>
@@ -581,15 +692,22 @@
             <footer class="modal-actions" id="modalActions">
                 <button type="button" class="btn-modal btn-secondary" onclick="closeNotificationModal()">Chiudi</button>
                 <div id="buyRequestActions" style="display: none; gap: 0.5rem;">
-                    <form id="acceptForm" method="POST" style="display: inline;">
+                    <form id="acceptForm" method="POST" action="/news/accept" style="display: inline;">
                         @csrf
-                        <input type="hidden" name="action" value="accept">
+                        <input type="hidden" name="notification_id" id="acceptNotificationId" value="">
                         <button type="submit" id="btnAccept" class="btn-modal btn-accept">Accetta</button>
                     </form>
-                    <form id="declineForm" method="POST" style="display: inline;">
+                    <form id="declineForm" method="POST" action="/news/deny" style="display: inline;">
                         @csrf
-                        <input type="hidden" name="action" value="decline">
+                        <input type="hidden" name="notification_id" id="denyNotificationId" value="">
                         <button type="submit" id="btnDecline" class="btn-modal btn-decline">Rifiuta</button>
+                    </form>
+                </div>
+                <div id="sellProposalActions" style="display: none;">
+                    <form id="proposeForm" method="POST" action="/news/propose" style="display: inline;">
+                        @csrf
+                        <input type="hidden" name="notification_id" id="proposeNotificationId" value="">
+                        <button type="submit" id="btnPropose" class="btn-modal" style="background-color: var(--primary); color: #ffffff;">Proponi</button>
                     </form>
                 </div>
             </footer>
@@ -600,6 +718,16 @@
         // Client-side instant filtering
         let currentType = '{{ $filterType }}';
         let currentNotifType = '{{ $filterNotifType }}';
+
+        // Local cache of all feed items mapped by id
+        let feedItemsMap = {};
+        let initialFeed = @json($feed);
+        initialFeed.forEach(item => {
+            feedItemsMap[item.id] = item;
+        });
+
+        // Currently open modal tracking
+        let activeModalNotificationId = null;
 
         document.querySelectorAll('#filterNewsType .btn-filter').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -640,8 +768,131 @@
             });
         }
 
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function getFeedSignature(items) {
+            if (!items || !items.length) return '';
+            return items.map(it => `${it.id}:${it.status || ''}:${it.timestamp || ''}:${it.title || ''}`).join('|');
+        }
+
+        let currentFeedSignature = getFeedSignature(initialFeed);
+
+        function renderFeed(items) {
+            const container = document.getElementById('newsFeedContainer');
+            if (!container) return;
+
+            if (!items || items.length === 0) {
+                container.innerHTML = '<div class="empty-state" id="emptyStateMessage"><p>Nessuna notizia o notifica al momento.</p></div>';
+                feedItemsMap = {};
+                return;
+            }
+
+            const previousIds = new Set(Object.keys(feedItemsMap));
+            const newMap = {};
+            let html = '';
+
+            items.forEach(item => {
+                newMap[item.id] = item;
+                const isNew = !previousIds.has(item.id);
+                const isNotification = (item.item_type === 'notification');
+                const notifType = item.notif_type || '';
+
+                let badgeHtml = '';
+                if (isNotification) {
+                    badgeHtml = '<span class="badge-tag badge-notification">Notifica</span>';
+                    if (notifType === 'BUY_REQUEST') {
+                        badgeHtml += ' <span class="badge-tag badge-type">Richiesta Acquisto</span>';
+                    } else if (notifType === 'SELL_PROPOSAL') {
+                        badgeHtml += ' <span class="badge-tag badge-type">Proposta Vendita</span>';
+                    } else if (notifType === 'HOLDING_PARTNERSHIP') {
+                        badgeHtml += ' <span class="badge-tag badge-type">Partnership Holding</span>';
+                    }
+                } else {
+                    badgeHtml = `<span class="badge-tag badge-event">${escapeHtml(item.category || 'Evento')}</span>`;
+                }
+
+                let descSection = `<p>${escapeHtml(item.description)}</p>`;
+                if (isNotification) {
+                    descSection += `<div class="clickable-hint">
+                        <span>&#128065;</span>
+                        <span>Clicca per visualizzare i dettagli completi</span>
+                    </div>`;
+                }
+
+                const cardClasses = [
+                    'news-card',
+                    isNotification ? 'card-notification notification-clickable-card' : 'card-event',
+                    isNew ? 'news-card-new' : ''
+                ].filter(Boolean).join(' ');
+
+                const clickAttr = isNotification ? `onclick="openNotificationModalById('${escapeHtml(item.id)}')"` : '';
+
+                html += `
+                    <article
+                        class="${cardClasses}"
+                        id="item-${escapeHtml(item.id)}"
+                        data-item-type="${escapeHtml(item.item_type)}"
+                        data-notif-type="${escapeHtml(notifType)}"
+                        data-clickable="${item.is_clickable ? 'true' : 'false'}"
+                        data-is-clickable="${item.is_clickable ? 'true' : 'false'}"
+                        ${clickAttr}
+                    >
+                        <header class="news-card-title-section">
+                            <h2 class="news-title">${escapeHtml(item.title)}</h2>
+                            <div class="news-meta">
+                                ${badgeHtml}
+                                <time class="news-date" datetime="${escapeHtml(item.timestamp)}">
+                                    ${escapeHtml(item.formatted_date || item.timestamp)}
+                                </time>
+                            </div>
+                        </header>
+                        <div class="news-card-description-section">
+                            ${descSection}
+                        </div>
+                    </article>
+                `;
+            });
+
+            container.innerHTML = html;
+            feedItemsMap = newMap;
+            applyFilters();
+
+            // Reconcile modal if active
+            if (activeModalNotificationId) {
+                const updatedItem = feedItemsMap[activeModalNotificationId];
+                if (!updatedItem || (updatedItem.status && updatedItem.status !== 'PENDING')) {
+                    const authNotice = document.getElementById('authNotice');
+                    const btnAccept = document.getElementById('btnAccept');
+                    const btnDecline = document.getElementById('btnDecline');
+                    if (btnAccept) btnAccept.disabled = true;
+                    if (btnDecline) btnDecline.disabled = true;
+                    if (authNotice) {
+                        authNotice.textContent = updatedItem
+                            ? `Notifica già elaborata (stato: ${updatedItem.status}).`
+                            : 'Questa notifica è stata completata o non è più disponibile.';
+                        authNotice.style.display = 'block';
+                    }
+                }
+            }
+        }
+
+        function openNotificationModalById(itemId) {
+            const item = feedItemsMap[itemId];
+            if (!item) return;
+            openNotificationModal(item, item.can_respond ?? false);
+        }
+
         // Notification Pop-up Modal handler
         function openNotificationModal(item, canRespond) {
+            activeModalNotificationId = item.id;
             const modal = document.getElementById('notificationModal');
             document.getElementById('modalTitle').textContent = item.title;
             document.getElementById('modalDescription').textContent = item.description;
@@ -650,54 +901,118 @@
             grid.innerHTML = '';
 
             const details = item.details || {};
-            const fields = [
-                { label: 'Tipo Notifica', value: item.notif_type === 'BUY_REQUEST' ? 'Richiesta di Acquisto' : (item.notif_type === 'SELL_PROPOSAL' ? 'Proposta di Vendita' : item.notif_type) },
-                { label: 'Mittente', value: item.sender_name || (details.sender_id ? 'ID #' + details.sender_id : 'N/A') },
-                { label: 'Stato Notifica', value: item.status || 'PENDING' },
-                { label: 'Azienda', value: details.company_name || (details.company_id ? 'Azienda #' + details.company_id : 'N/A') },
-                { label: 'Numero Quote', value: details.quantity || details.shares || 'N/A' },
-                { label: 'Prezzo Quota', value: (details.price || details.price_per_share) ? '€' + Number(details.price || details.price_per_share).toLocaleString('it-IT') : 'Mercato' },
-            ];
+            let fields = [];
 
-            if (details.sender_id) {
-                fields.push({ label: 'ID Mittente', value: details.sender_id });
-            }
-            if (details.receiver_id) {
-                fields.push({ label: 'ID Destinatario', value: details.receiver_id });
-            }
+            if (item.notif_type === 'HOLDING_PARTNERSHIP') {
+                // For holding partnership insert ONLY:
+                // 1. type
+                // 2. sender
+                // 3. contributed capital of receiver
+                // 4. name of the partners
+                // 5. total capital
+                // 6. name (of holding)
 
-            if (details.total_price || (details.quantity && details.price)) {
-                const tot = details.total_price || (details.quantity * details.price);
-                fields.push({ label: 'Totale Operazione', value: '€' + Number(tot).toLocaleString('it-IT') });
-            }
-
-            // Also dynamically append any other unexpected keys in details JSON
-            const knownKeys = ['company_id', 'company_name', 'quantity', 'shares', 'price', 'price_per_share', 'total_price', 'sender_id', 'receiver_id'];
-            Object.keys(details).forEach(k => {
-                if (!knownKeys.includes(k) && details[k] !== null && details[k] !== undefined) {
-                    fields.push({ label: k.replace(/_/g, ' ').toUpperCase(), value: String(details[k]) });
+                // Partner names
+                let partnerNames = 'N/A';
+                if (Array.isArray(details.partners) && details.partners.length > 0) {
+                    partnerNames = details.partners
+                        .map(p => {
+                            if (typeof p === 'string') return p;
+                            if (p && typeof p === 'object') return p.name || (p.player_id ? 'ID #' + p.player_id : '');
+                            return String(p);
+                        })
+                        .filter(Boolean)
+                        .join(', ');
+                } else if (typeof details.partners === 'string') {
+                    partnerNames = details.partners;
+                } else if (details.partner_names) {
+                    partnerNames = Array.isArray(details.partner_names) ? details.partner_names.join(', ') : String(details.partner_names);
                 }
-            });
 
+                // Contributed capital of receiver
+                let contributedCap = 'N/A';
+                const cCap = details.contributed_capital ?? details.receiver_contributed_capital;
+                if (cCap !== undefined && cCap !== null && cCap !== '') {
+                    contributedCap = '€' + Number(cCap).toLocaleString('it-IT');
+                }
+
+                // Total capital
+                let totalCap = 'N/A';
+                if (details.total_capital !== undefined && details.total_capital !== null && details.total_capital !== '') {
+                    totalCap = '€' + Number(details.total_capital).toLocaleString('it-IT');
+                }
+
+                const holdingName = details.holding_name || details.name || 'N/A';
+                const senderName = item.sender_name || details.creator_name || (details.sender_id ? 'ID #' + details.sender_id : 'N/A');
+
+                fields = [
+                    { label: 'Tipo', value: 'Partnership Holding', field: 'type' },
+                    { label: 'Mittente', value: senderName, field: 'sender' },
+                    { label: 'Capitale conferito destinatario', value: contributedCap, field: 'contributed_capital' },
+                    { label: 'Partner', value: partnerNames, field: 'partners' },
+                    { label: 'Capitale totale', value: totalCap, field: 'total_capital' },
+                    { label: 'Nome', value: holdingName, field: 'name' },
+                ];
+            } else {
+                // For buy/sell insert ONLY:
+                // 1. type
+                // 2. sender
+                // 3. company
+                // 4. number of shares
+                // 5. unit price
+
+                let typeLabel = 'Compravendita Azioni';
+                if (item.notif_type === 'BUY_REQUEST') {
+                    typeLabel = 'Richiesta di Acquisto';
+                } else if (item.notif_type === 'SELL_PROPOSAL') {
+                    typeLabel = 'Proposta di Vendita';
+                } else if (item.notif_type) {
+                    typeLabel = item.notif_type;
+                }
+
+                const senderName = item.sender_name || (details.sender_id ? 'ID #' + details.sender_id : 'N/A');
+                const companyName = details.company_name || (details.company_id ? 'Azienda #' + details.company_id : 'N/A');
+                const sharesCount = String(details.quantity ?? details.shares ?? 'N/A');
+
+                let unitPrice = 'Mercato';
+                const p = details.price ?? details.price_per_share;
+                if (p !== undefined && p !== null && p !== '') {
+                    unitPrice = '€' + Number(p).toLocaleString('it-IT');
+                }
+
+                fields = [
+                    { label: 'Tipo', value: typeLabel, field: 'type' },
+                    { label: 'Mittente', value: senderName, field: 'sender' },
+                    { label: 'Azienda', value: companyName, field: 'company' },
+                    { label: 'Numero quote', value: sharesCount, field: 'shares' },
+                    { label: 'Prezzo unitario', value: unitPrice, field: 'unit_price' },
+                ];
+            }
+
+            // Strictly render ONLY the specified fields above. No other fields are added.
             fields.forEach(f => {
                 const div = document.createElement('div');
                 div.className = 'detail-item';
-                div.innerHTML = `<span class="detail-label">${f.label}</span><span class="detail-value">${f.value}</span>`;
+                div.setAttribute('data-field', f.field);
+                div.innerHTML = `<span class="detail-label">${escapeHtml(f.label)}</span><span class="detail-value">${escapeHtml(f.value)}</span>`;
                 grid.appendChild(div);
             });
 
-            // Handle Accept / Decline buttons for BUY_REQUEST
+            // Handle Accept / Decline buttons for BUY_REQUEST & HOLDING_PARTNERSHIP
             const buyActions = document.getElementById('buyRequestActions');
+            const sellActions = document.getElementById('sellProposalActions');
             const authNotice = document.getElementById('authNotice');
             const btnAccept = document.getElementById('btnAccept');
             const btnDecline = document.getElementById('btnDecline');
-            const acceptForm = document.getElementById('acceptForm');
-            const declineForm = document.getElementById('declineForm');
+            const acceptNotifInput = document.getElementById('acceptNotificationId');
+            const denyNotifInput = document.getElementById('denyNotificationId');
+            const proposeNotifInput = document.getElementById('proposeNotificationId');
 
-            if (item.notif_type === 'BUY_REQUEST') {
+            if (item.notif_type === 'BUY_REQUEST' || item.notif_type === 'HOLDING_PARTNERSHIP') {
                 buyActions.style.display = 'inline-flex';
-                acceptForm.action = `/notifications/${item.raw_id}/respond`;
-                declineForm.action = `/notifications/${item.raw_id}/respond`;
+                sellActions.style.display = 'none';
+                acceptNotifInput.value = item.raw_id;
+                denyNotifInput.value = item.raw_id;
 
                 if (canRespond && (item.status === 'PENDING' || !item.status)) {
                     btnAccept.disabled = false;
@@ -719,8 +1034,19 @@
                         : 'Solo il destinatario autorizzato (o socio con poteri decisionali) può accettare o rifiutare la richiesta.';
                     authNotice.style.display = 'block';
                 }
+            } else if (item.notif_type === 'SELL_PROPOSAL') {
+                buyActions.style.display = 'none';
+                authNotice.style.display = 'none';
+
+                if (item.status === 'PENDING' || !item.status) {
+                    sellActions.style.display = 'inline-block';
+                    proposeNotifInput.value = item.raw_id;
+                } else {
+                    sellActions.style.display = 'none';
+                }
             } else {
                 buyActions.style.display = 'none';
+                sellActions.style.display = 'none';
                 authNotice.style.display = 'none';
             }
 
@@ -728,9 +1054,43 @@
         }
 
         function closeNotificationModal() {
+            activeModalNotificationId = null;
             const modal = document.getElementById('notificationModal');
             modal.classList.remove('active');
         }
+
+        // Real-time polling
+        let isPolling = false;
+        async function pollLiveNews() {
+            if (isPolling) return;
+            isPolling = true;
+            try {
+                const response = await fetch('/news/feed', {
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data && Array.isArray(data.feed)) {
+                        const newSignature = getFeedSignature(data.feed);
+                        if (newSignature !== currentFeedSignature) {
+                            currentFeedSignature = newSignature;
+                            renderFeed(data.feed);
+                        }
+                    }
+                }
+            } catch (err) {
+                // Silently ignore network hiccup and retry next second
+            } finally {
+                isPolling = false;
+            }
+        }
+
+        // Poll every 1000ms for immediate real-time update
+        setInterval(pollLiveNews, 1000);
     </script>
+    @include('partials.notification_overlay')
 </body>
 </html>

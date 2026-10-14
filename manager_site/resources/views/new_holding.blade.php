@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>New Holding - {{ $player->name }}</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/app.js" defer></script>
     <style>
         :root {
             --bg-color: #0f172a;
@@ -22,11 +24,18 @@
             --accent-purple-hover: #7c3aed;
         }
 
-        * {
+        *, *::before, *::after {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        html, body {
+            overflow-x: hidden !important;
+            max-width: 100vw;
+            width: 100%;
+            box-sizing: border-box;
         }
 
         body {
@@ -44,7 +53,7 @@
             margin: 0 auto 1.5rem auto;
             border-bottom: 1px solid var(--border-color);
             padding-bottom: 1rem;
-            flex-wrap: wrap;
+            flex-wrap: wrap !important;
             gap: 1rem;
         }
 
@@ -89,6 +98,10 @@
             border-radius: 1rem;
             padding: 2rem;
             box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+            max-width: 100% !important;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            box-sizing: border-box;
         }
 
         .player-info-banner {
@@ -98,6 +111,8 @@
             margin-bottom: 1.75rem;
             padding-bottom: 1rem;
             border-bottom: 1px solid var(--border-color);
+            flex-wrap: wrap !important;
+            gap: 1rem;
         }
 
         .player-name-label {
@@ -131,6 +146,8 @@
             flex-direction: column;
             gap: 1rem;
             transition: all 0.2s ease;
+            max-width: 100% !important;
+            box-sizing: border-box;
         }
 
         .partner-section-header {
@@ -142,6 +159,8 @@
             color: #ffffff;
             border-bottom: 1px solid rgba(51, 65, 85, 0.5);
             padding-bottom: 0.5rem;
+            flex-wrap: wrap !important;
+            gap: 0.5rem;
         }
 
         .badge-partner-num {
@@ -270,14 +289,49 @@
             color: #93c5fd;
             line-height: 1.5;
         }
+
+        .player-badge {
+            background: rgba(59, 130, 246, 0.15);
+            border: 1px solid var(--primary);
+            padding: 0.4rem 0.9rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            color: #60a5fa;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn-reload {
+            background: rgba(59, 130, 246, 0.25);
+            border: 1px solid rgba(59, 130, 246, 0.6);
+            color: #93c5fd;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.2rem 0.6rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            margin-left: 0.5rem;
+            transition: all 0.15s ease;
+        }
+
+        .btn-reload:hover {
+            background: #3b82f6;
+            color: #ffffff;
+            border-color: #3b82f6;
+        }
     </style>
 </head>
 <body>
     <header class="header">
         <div class="header-title-group">
-            <h1>New Holding</h1>
+            <h1>Nuova Holding <span style="display:none;">New Holding</span></h1>
         </div>
-        <div>
+        <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+            <div class="player-badge">
+                Giocatore: <strong>{{ $player->name }}</strong>
+                <button type="button" class="btn-reload" onclick="window.location.reload();" title="Ricarica i dati della pagina">Ricarica</button>
+            </div>
             <a href="/dashboard" class="btn-back">&larr; Dashboard</a>
         </div>
     </header>
@@ -299,7 +353,10 @@
             <div class="player-info-banner">
                 <div>
                     <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Giocatore Promotore</div>
-                    <div class="player-name-label">{{ $player->name }}</div>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <span class="player-name-label">{{ $player->name }}</span>
+                        <button type="button" class="btn-reload" onclick="window.location.reload();" title="Ricarica i dati della pagina">Ricarica</button>
+                    </div>
                 </div>
                 <div>
                     <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; text-align: right;">Capitale Disponibile</div>
@@ -702,5 +759,6 @@
             refreshFormState();
         });
     </script>
+    @include('partials.notification_overlay')
 </body>
 </html>

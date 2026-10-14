@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Compravendita Azioni - {{ $player->name }}</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/app.js" defer></script>
     <style>
         :root {
             --bg-color: #0f172a;
@@ -29,11 +31,23 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         }
 
+        html {
+            max-width: 100vw;
+            width: 100%;
+            overflow-x: hidden !important;
+            box-sizing: border-box;
+        }
+
         body {
             background-color: var(--bg-color);
             color: var(--text-main);
             min-height: 100vh;
             padding: 1.5rem 1rem;
+            max-width: 100vw;
+            width: 100%;
+            overflow-x: hidden !important;
+            box-sizing: border-box;
+            position: relative;
         }
 
         .header {
@@ -44,7 +58,7 @@
             margin: 0 auto 1.5rem auto;
             border-bottom: 1px solid var(--border-color);
             padding-bottom: 1rem;
-            flex-wrap: wrap;
+            flex-wrap: wrap !important;
             gap: 1rem;
         }
 
@@ -58,6 +72,37 @@
             font-size: 0.9rem;
             color: var(--text-muted);
             margin-top: 0.25rem;
+        }
+
+        .player-badge {
+            background: rgba(59, 130, 246, 0.15);
+            border: 1px solid var(--primary);
+            padding: 0.4rem 0.9rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            color: #60a5fa;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn-reload {
+            background: rgba(59, 130, 246, 0.25);
+            border: 1px solid rgba(59, 130, 246, 0.6);
+            color: #93c5fd;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.2rem 0.6rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            margin-left: 0.5rem;
+            transition: all 0.15s ease;
+        }
+
+        .btn-reload:hover {
+            background: #3b82f6;
+            color: #ffffff;
+            border-color: #3b82f6;
         }
 
         .btn-back {
@@ -420,10 +465,14 @@
 <body>
     <header class="header">
         <div class="header-title-group">
-            <h1>Buy/Sell Shares</h1>
+            <h1>Compravendita Azioni <span style="display:none;">Buy/Sell Shares</span></h1>
             <p>Compravendita azioni dal Sistema o da altri Giocatori e Holding</p>
         </div>
-        <div>
+        <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+            <div class="player-badge">
+                Giocatore: <strong>{{ $player->name }}</strong>
+                <button type="button" class="btn-reload" onclick="window.location.reload();" title="Ricarica i dati della pagina">Ricarica</button>
+            </div>
             <a href="/dashboard" class="btn-back">&larr; Dashboard</a>
         </div>
     </header>
@@ -480,8 +529,8 @@
             <!-- SWITCH BUY / SELL -->
             <div class="switch-container">
                 <div class="toggle-switch-wrapper">
-                    <button type="button" id="switch-btn-buy" class="switch-btn active btn-buy-active" onclick="setMode('BUY')">Buy</button>
-                    <button type="button" id="switch-btn-sell" class="switch-btn" onclick="setMode('SELL')">Sell</button>
+                    <button type="button" id="switch-btn-buy" class="switch-btn active btn-buy-active" onclick="setMode('BUY')">Acquista</button>
+                    <button type="button" id="switch-btn-sell" class="switch-btn" onclick="setMode('SELL')">Vendi</button>
                 </div>
             </div>
 
@@ -530,6 +579,10 @@
                 <div class="form-group">
                     <label class="form-label" for="buy_company_select">Seleziona Azienda</label>
                     <input type="text" id="buy_company_search" class="search-input" placeholder="Scrivi per cercare l'azienda..." autocomplete="off">
+                    @php
+                        $selectedCompanyId = (string) ($prefill['company_id'] ?? request('company_id') ?? '');
+                        $selectedComp = $companies->firstWhere('id', (int) $selectedCompanyId) ?? $companies->first();
+                    @endphp
                     <select id="buy_company_select" name="company_id" class="form-select">
                         @foreach($companies as $comp)
                             <option value="{{ $comp->id }}"
@@ -537,19 +590,20 @@
                                     data-ticker="{{ $comp->ticker }}"
                                     data-price="{{ $comp->shares_value }}"
                                     data-available="{{ $comp->available_system_shares }}"
-                                    data-desc="{{ $comp->description }}">
+                                    data-desc="{{ $comp->description }}"
+                                    {{ (string) $comp->id === $selectedCompanyId ? 'selected' : '' }}>
                                 {{ $comp->name }} ({{ $comp->ticker }}) - Azioni sistema: {{ $comp->available_system_shares }}
                             </option>
                         @endforeach
                     </select>
 
                     <div class="company-display-row">
-                        <span class="company-name" id="buy_company_name_display">{{ $companies->first()?->name ?? 'N/A' }}</span>
-                        <span class="company-ticker-badge" id="buy_company_ticker_display">{{ $companies->first()?->ticker ?? 'N/A' }}</span>
+                        <span class="company-name" id="buy_company_name_display">{{ $selectedComp?->name ?? 'N/A' }}</span>
+                        <span class="company-ticker-badge" id="buy_company_ticker_display">{{ $selectedComp?->ticker ?? 'N/A' }}</span>
                     </div>
 
                     <div class="select-bottom-desc" id="buy_company_description_box">
-                        <div id="buy_company_desc_text">{{ $companies->first()?->description ?? 'Nessuna descrizione disponibile.' }}</div>
+                        <div id="buy_company_desc_text">{{ $selectedComp?->description ?? 'Nessuna descrizione disponibile.' }}</div>
                     </div>
                 </div>
 
@@ -559,7 +613,7 @@
                     <div class="field-with-side">
                         <input type="number" step="1" min="1" id="buy_shares_count" name="shares" value="1" class="form-input" required>
                         <span class="side-badge" id="buy_actual_price_badge">
-                            Prezzo: €<span id="buy_actual_price_val">{{ number_format((float) ($companies->first()?->shares_value ?? 0), 0, ',', '.') }}</span>
+                            Prezzo: €<span id="buy_actual_price_val">{{ number_format((float) ($selectedComp?->shares_value ?? 0), 0, ',', '.') }}</span>
                         </span>
                     </div>
                 </div>
@@ -581,7 +635,7 @@
                     &#9432; <strong>Acquisto dal Sistema:</strong> L'operazione verrà completata immediatamente se le quote sul sistema sono disponibili e il capitale è sufficiente.
                 </div>
 
-                <button type="submit" id="btn-confirm-buy" class="btn-confirm">Conferma Movimento (Buy)</button>
+                <button type="submit" id="btn-confirm-buy" class="btn-confirm">Conferma Movimento (Acquisto)</button>
             </form>
 
 
@@ -638,7 +692,7 @@
                         &#9432; <strong>Vendita al Sistema:</strong> Il prezzo è stabilito dal valore attuale delle quote memorizzato nel sistema. La vendita verrà completata direttamente.
                     </div>
 
-                    <button type="submit" id="btn-confirm-sell" class="btn-confirm btn-sell">Conferma Movimento (Sell)</button>
+                    <button type="submit" id="btn-confirm-sell" class="btn-confirm btn-sell">Conferma Movimento (Vendita)</button>
                 </div>
 
                 <div id="no_shares_msg" class="empty-shares-msg" style="display: none;">
@@ -968,11 +1022,70 @@
         document.getElementById('sell_shares_count')?.addEventListener('input', updateSellCalculations);
         document.getElementById('sell_share_price')?.addEventListener('input', updateSellCalculations);
 
+        // Prefill application for proposals
+        function applyPrefill(prefill) {
+            if (!prefill || typeof prefill !== 'object') return;
+
+            if (prefill.company_id) {
+                const compSelect = document.getElementById('buy_company_select');
+                if (compSelect) {
+                    compSelect.value = prefill.company_id;
+                    updateBuyCalculations();
+                }
+            }
+
+            const qty = prefill.shares || prefill.quantity;
+            if (qty) {
+                const sharesInput = document.getElementById('buy_shares_count');
+                if (sharesInput) sharesInput.value = qty;
+            }
+
+            const sellerType = (prefill.seller_type || prefill.target_type || '').toUpperCase();
+            const sourceSelect = document.getElementById('buy_source_type');
+            if (sellerType && sourceSelect) {
+                sourceSelect.value = (sellerType === 'HOLDING') ? 'HOLDING' : (sellerType === 'SYSTEM' || sellerType === 'COMPANY' ? 'COMPANY' : 'PLAYER');
+                onBuySourceChange();
+            }
+
+            if (prefill.seller_id) {
+                if (sellerType === 'HOLDING') {
+                    const holdingSel = document.getElementById('buy_seller_holding_id');
+                    if (holdingSel) holdingSel.value = prefill.seller_id;
+                } else {
+                    const playerSel = document.getElementById('buy_seller_player_id');
+                    if (playerSel) playerSel.value = prefill.seller_id;
+                }
+            }
+
+            if (prefill.price) {
+                const priceInput = document.getElementById('buy_negotiated_price');
+                if (priceInput) priceInput.value = parseFloat(prefill.price).toFixed(2);
+            }
+
+            updateBuyCalculations();
+        }
+
         // Initialization
         document.addEventListener('DOMContentLoaded', function () {
             onActorChange();
             setMode('BUY');
+
+            const prefillData = @json($prefill ?? null);
+            if (prefillData && (prefillData.company_id || prefillData.quantity || prefillData.price || prefillData.seller_id)) {
+                applyPrefill(prefillData);
+            } else {
+                const urlParams = new URLSearchParams(window.location.search);
+                const compId = urlParams.get('company_id');
+                if (compId) {
+                    const sel = document.getElementById('buy_company_select');
+                    if (sel) {
+                        sel.value = compId;
+                        updateBuyCalculations();
+                    }
+                }
+            }
         });
     </script>
+    @include('partials.notification_overlay')
 </body>
 </html>

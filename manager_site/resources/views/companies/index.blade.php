@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manager Live - Mercato Aziende</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/app.js" defer></script>
     <style>
         :root {
             --bg-color: #0f172a;
@@ -24,11 +26,23 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         }
 
+        html {
+            max-width: 100vw;
+            width: 100%;
+            overflow-x: hidden !important;
+            box-sizing: border-box;
+        }
+
         body {
             background-color: var(--bg-color);
             color: var(--text-main);
             min-height: 100vh;
             padding: 1.5rem 1rem;
+            max-width: 100vw;
+            width: 100%;
+            overflow-x: hidden !important;
+            box-sizing: border-box;
+            position: relative;
         }
 
         .header {
@@ -39,7 +53,7 @@
             margin: 0 auto 1.5rem auto;
             border-bottom: 1px solid var(--border-color);
             padding-bottom: 1rem;
-            flex-wrap: wrap;
+            flex-wrap: wrap !important;
             gap: 1rem;
         }
 
@@ -59,6 +73,7 @@
             display: flex;
             align-items: center;
             gap: 1rem;
+            flex-wrap: wrap !important;
         }
 
         .player-badge {
@@ -69,6 +84,27 @@
             font-size: 0.875rem;
             color: #60a5fa;
             font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn-reload {
+            background: rgba(59, 130, 246, 0.25);
+            border: 1px solid rgba(59, 130, 246, 0.6);
+            color: #93c5fd;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.2rem 0.6rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            margin-left: 0.5rem;
+            transition: all 0.15s ease;
+        }
+
+        .btn-reload:hover {
+            background: #3b82f6;
+            color: #ffffff;
+            border-color: #3b82f6;
         }
 
         .btn-back {
@@ -107,8 +143,41 @@
 
         table {
             width: 100%;
+            min-width: 830px;
             border-collapse: collapse;
             text-align: left;
+        }
+
+        .col-company {
+            min-width: 250px;
+            width: 32%;
+            white-space: nowrap !important;
+        }
+
+        .col-ticker {
+            min-width: 100px;
+            width: 12%;
+            white-space: nowrap !important;
+        }
+
+        .col-price {
+            min-width: 150px;
+            width: 18%;
+            white-space: nowrap !important;
+        }
+
+        .col-shares {
+            min-width: 150px;
+            width: 18%;
+            white-space: nowrap !important;
+        }
+
+        .col-action,
+        th.th-action,
+        th:last-child {
+            min-width: 180px;
+            width: 20%;
+            white-space: nowrap !important;
         }
 
         thead {
@@ -123,7 +192,7 @@
             text-transform: uppercase;
             letter-spacing: 0.05em;
             color: var(--text-muted);
-            white-space: nowrap;
+            white-space: nowrap !important;
         }
 
         td {
@@ -131,6 +200,7 @@
             font-size: 0.95rem;
             border-bottom: 1px solid var(--border-color);
             vertical-align: middle;
+            white-space: nowrap !important;
         }
 
         tbody tr {
@@ -145,9 +215,12 @@
         .company-name {
             font-weight: 600;
             color: #ffffff;
-            display: flex;
+            display: inline-flex;
             align-items: center;
             gap: 0.5rem;
+            white-space: nowrap !important;
+            word-break: normal !important;
+            overflow-wrap: normal !important;
         }
 
         .ticker-pill {
@@ -156,10 +229,13 @@
             color: #60a5fa;
             border: 1px solid rgba(59, 130, 246, 0.3);
             font-family: monospace;
-            padding: 0.2rem 0.5rem;
+            padding: 0.25rem 0.6rem;
             border-radius: 0.375rem;
-            font-size: 0.8rem;
-            font-weight: 600;
+            font-size: 0.85rem;
+            font-weight: 700;
+            white-space: nowrap !important;
+            word-break: normal !important;
+            letter-spacing: 0.05em;
         }
 
         .price-cell {
@@ -183,7 +259,28 @@
             color: var(--text-main);
         }
 
-        .row-action a {
+        th.th-action,
+        th:last-child {
+            white-space: nowrap !important;
+        }
+
+        td.row-action {
+            white-space: nowrap !important;
+            vertical-align: middle;
+        }
+
+        .row-action,
+        .row-action-group {
+            display: inline-flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            align-items: center !important;
+            gap: 0.4rem !important;
+            white-space: nowrap !important;
+        }
+
+        .row-action a,
+        .btn-company-detail {
             color: var(--primary);
             text-decoration: none;
             font-size: 0.875rem;
@@ -192,12 +289,37 @@
             border-radius: 0.375rem;
             border: 1px solid rgba(59, 130, 246, 0.3);
             transition: all 0.15s;
-            display: inline-block;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            white-space: nowrap !important;
+            flex-shrink: 0 !important;
         }
 
-        .row-action a:hover {
+        .row-action a:hover,
+        .btn-company-detail:hover {
             background-color: var(--primary);
             color: #ffffff;
+        }
+
+        .row-action .btn-company-buy,
+        .btn-company-buy {
+            background-color: var(--accent-green) !important;
+            color: #ffffff !important;
+            border-color: var(--accent-green) !important;
+            margin-left: 0 !important;
+            font-weight: 600;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            white-space: nowrap !important;
+            flex-shrink: 0 !important;
+        }
+
+        .row-action .btn-company-buy:hover,
+        .btn-company-buy:hover {
+            background-color: #059669 !important;
+            border-color: #059669 !important;
         }
 
         .instructions-hint {
@@ -215,7 +337,10 @@
             <p>Panoramica completa delle aziende quotate e disponibilità azioni</p>
         </div>
         <div class="header-right">
-            <span class="player-badge">Giocatore: <strong>{{ $player->name }}</strong></span>
+            <span class="player-badge">
+                Giocatore: <strong>{{ $player->name }}</strong>
+                <button type="button" class="btn-reload" onclick="window.location.reload();" title="Ricarica i dati della pagina">Ricarica</button>
+            </span>
             <a href="/dashboard" class="btn-back">&larr; Dashboard</a>
         </div>
     </header>
@@ -226,31 +351,34 @@
                 <table>
                     <thead>
                         <tr>
-                            <th>Azienda</th>
-                            <th>Ticker</th>
-                            <th>Prezzo Azione</th>
-                            <th>Azioni Disponibili</th>
-                            <th>Azione</th>
+                            <th class="col-company">Azienda</th>
+                            <th class="col-ticker">Ticker</th>
+                            <th class="col-price">Prezzo Azione</th>
+                            <th class="col-shares">Azioni Disponibili</th>
+                            <th class="th-action col-action" style="white-space: nowrap;">Azione</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($companies as $company)
                             <tr class="company-row" onclick="window.location.href='/CompaniesDashboard/{{ $company->id }}'">
-                                <td>
+                                <td class="col-company">
                                     <span class="company-name">{{ $company->name }}</span>
                                 </td>
-                                <td>
+                                <td class="col-ticker">
                                     <span class="ticker-pill">{{ $company->ticker }}</span>
                                 </td>
-                                <td class="price-cell">
+                                <td class="price-cell col-price">
                                     €{{ number_format((float) $company->shares_value, 0, ',', '.') }}
                                     <span class="growth-badge">+0,0%</span>
                                 </td>
-                                <td>
+                                <td class="col-shares">
                                     <span class="shares-badge">{{ number_format($company->available_system_shares, 0, ',', '.') }}</span>
                                 </td>
-                                <td class="row-action" onclick="event.stopPropagation();">
-                                    <a href="/CompaniesDashboard/{{ $company->id }}" class="btn-company-detail">Dettaglio</a>
+                                <td class="row-action col-action" onclick="event.stopPropagation();" style="white-space: nowrap;">
+                                    <div class="row-action-group">
+                                        <a href="/CompaniesDashboard/{{ $company->id }}" class="btn-company-detail">Dettaglio</a>
+                                        <a href="/operations?company_id={{ $company->id }}" class="btn-company-buy">Acquista</a>
+                                    </div>
                                 </td>
                             </tr>
                         @empty
@@ -266,5 +394,6 @@
         </div>
         <p class="instructions-hint">Clicca su una riga per aprire la pagina di dettaglio dell'azienda.</p>
     </main>
+    @include('partials.notification_overlay')
 </body>
 </html>

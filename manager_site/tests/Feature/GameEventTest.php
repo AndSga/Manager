@@ -95,4 +95,3 @@ test('game_events factory creates valid instances', function () {
     expect($event->title)->not->toBeEmpty();
     expect($event->body)->not->toBeEmpty();
 });
-

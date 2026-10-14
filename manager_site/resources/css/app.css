@@ -1,8 +1,700 @@
-@import 'tailwindcss';
+/* ==========================================================================
+   Manager Live Design System & Global Stylesheet
+   Mobile-First Responsive Layout & Unified Design System
+   ========================================================================== */
 
-@source '../views';
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+:root {
+    --bg-color: #0f172a;
+    --bg-secondary: #101622;
+    --card-bg: #1e293b;
+    --card-hover: #27354f;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --text-secondary: #64748b;
+    --border-color: #334155;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-active: rgba(56, 189, 248, 0.4);
+    --accent-green: #10b981;
+    --accent-green-hover: #059669;
+    --accent-amber: #f59e0b;
+    --accent-purple: #8b5cf6;
+    --accent-red: #ef4444;
+    --accent-red-hover: #dc2626;
+    --accent-blue: #38bdf8;
+    --accent-emerald: #10b981;
+}
 
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+/* Base Reset & Typography */
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+html, body {
+    max-width: 100%;
+    width: 100%;
+    overflow-x: hidden !important;
+    box-sizing: border-box;
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    min-height: 100vh;
+    padding: 1.5rem 1rem;
+    line-height: 1.5;
+    position: relative;
+}
+
+/* Page containers strictly fit within screen */
+.container,
+.lobby-container,
+.main,
+main,
+header,
+.header,
+footer,
+.filters-panel {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+/* Rule: If each element does not enter in the screen, move down (wrap). */
+.header,
+.header-brand,
+.header-left,
+.header-right,
+.header-nav,
+.nav-links,
+.nav-actions,
+.player-badge,
+.card-header,
+.preview-row,
+.filter-row,
+.filter-buttons,
+.actor-header,
+.actor-selector-group,
+.field-with-side,
+.card-actions,
+.modal-actions,
+.button-group,
+.stats-row,
+.form-row,
+.action-buttons,
+.lobby-header,
+.lobby-actions,
+.player-item,
+.summary-row,
+.tabs,
+.action-toggle-row {
+    flex-wrap: wrap !important;
+    row-gap: 0.5rem;
+}
+
+/* Prevent long text or codes from forcing lateral scroll */
+h1, h2, h3, h4, h5, h6, p, span, a, label, div, th, td {
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+a {
+    color: var(--primary);
+    text-decoration: none;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+/* Header & Navigation Bar */
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 950px;
+    margin: 0 auto 1.5rem auto;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 1rem;
+    flex-wrap: wrap !important;
+    gap: 1rem;
+}
+
+.header-title-group h1,
+.header h1 {
+    font-size: 1.6rem;
+    color: #ffffff;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.header-title-group p,
+.header p {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    margin-top: 0.25rem;
+}
+
+.nav-links,
+.nav-actions {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.btn-nav,
+.btn-back {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    padding: 0.45rem 1rem;
+    border-radius: 0.5rem;
+    text-decoration: none;
+    font-size: 0.875rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: all 0.2s ease;
+}
+
+.btn-nav:hover,
+.btn-back:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+/* Player Badge & Ricarica Button */
+.player-badge {
+    background: rgba(59, 130, 246, 0.15);
+    border: 1px solid var(--primary);
+    padding: 0.4rem 0.9rem;
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    color: #60a5fa;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.player-badge strong {
+    color: #ffffff;
+}
+
+.btn-reload {
+    background: rgba(59, 130, 246, 0.25);
+    border: 1px solid rgba(59, 130, 246, 0.6);
+    color: #93c5fd;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    cursor: pointer;
+    margin-left: 0.35rem;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    line-height: 1.2;
+}
+
+.btn-reload:hover {
+    background: #3b82f6;
+    color: #ffffff;
+    border-color: #3b82f6;
+}
+
+/* Live Indicator */
+.live-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    background: rgba(16, 185, 129, 0.15);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    color: var(--accent-green);
+    padding: 0.35rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--accent-green);
+    box-shadow: 0 0 8px var(--accent-green);
+    animation: livePulse 1.8s infinite ease-in-out;
+}
+
+@keyframes livePulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.35); opacity: 0.5; }
+}
+
+/* Main Layout Container */
+.container {
+    max-width: 950px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+/* ==========================================================================
+   Lateral Scroll Containment: Only Cards and Tables scroll laterally
+   ========================================================================== */
+
+/* 1. Tables scroll laterally inside their container */
+.table-responsive {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    display: block;
+    scrollbar-width: thin;
+}
+
+/* 2. Cards with wide or structured contents scroll laterally */
+.card,
+.table-card,
+.ranking-card,
+.nav-block-card,
+.movement-card,
+.news-card,
+.actor-banner,
+.company-preview-card,
+.card-responsive,
+.cards-scroll-wrapper,
+.lobby-card {
+    max-width: 100% !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+}
+
+/* Custom scrollbars for cards and tables */
+.table-responsive::-webkit-scrollbar,
+.card::-webkit-scrollbar,
+.table-card::-webkit-scrollbar,
+.ranking-card::-webkit-scrollbar,
+.nav-block-card::-webkit-scrollbar,
+.movement-card::-webkit-scrollbar,
+.news-card::-webkit-scrollbar,
+.card-responsive::-webkit-scrollbar {
+    height: 6px;
+}
+
+.table-responsive::-webkit-scrollbar-track,
+.card::-webkit-scrollbar-track,
+.table-card::-webkit-scrollbar-track,
+.ranking-card::-webkit-scrollbar-track,
+.nav-block-card::-webkit-scrollbar-track,
+.movement-card::-webkit-scrollbar-track,
+.news-card::-webkit-scrollbar-track,
+.card-responsive::-webkit-scrollbar-track {
+    background: rgba(15, 23, 42, 0.4);
+    border-radius: 9999px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb,
+.card::-webkit-scrollbar-thumb,
+.table-card::-webkit-scrollbar-thumb,
+.ranking-card::-webkit-scrollbar-thumb,
+.nav-block-card::-webkit-scrollbar-thumb,
+.movement-card::-webkit-scrollbar-thumb,
+.news-card::-webkit-scrollbar-thumb,
+.card-responsive::-webkit-scrollbar-thumb {
+    background: rgba(59, 130, 246, 0.4);
+    border-radius: 9999px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb:hover,
+.card::-webkit-scrollbar-thumb:hover,
+.table-card::-webkit-scrollbar-thumb:hover,
+.ranking-card::-webkit-scrollbar-thumb:hover,
+.nav-block-card::-webkit-scrollbar-thumb:hover,
+.movement-card::-webkit-scrollbar-thumb:hover,
+.news-card::-webkit-scrollbar-thumb:hover,
+.card-responsive::-webkit-scrollbar-thumb:hover {
+    background: rgba(59, 130, 246, 0.7);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    min-width: 830px;
+}
+
+.col-company {
+    min-width: 250px;
+    width: 32%;
+    white-space: nowrap !important;
+}
+
+.col-ticker {
+    min-width: 100px;
+    width: 12%;
+    white-space: nowrap !important;
+}
+
+.col-price {
+    min-width: 150px;
+    width: 18%;
+    white-space: nowrap !important;
+}
+
+.col-shares {
+    min-width: 150px;
+    width: 18%;
+    white-space: nowrap !important;
+}
+
+.col-action,
+th.th-action,
+th:last-child {
+    min-width: 180px;
+    width: 20%;
+    white-space: nowrap !important;
+}
+
+.company-name {
+    font-weight: 600;
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap !important;
+    word-break: normal !important;
+    overflow-wrap: normal !important;
+}
+
+.ticker-pill {
+    display: inline-block;
+    background: rgba(59, 130, 246, 0.15);
+    color: #60a5fa;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    font-family: monospace;
+    padding: 0.25rem 0.6rem;
+    border-radius: 0.375rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    white-space: nowrap !important;
+    word-break: normal !important;
+    letter-spacing: 0.05em;
+}
+
+th {
+    background-color: rgba(15, 23, 42, 0.6);
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border-color);
+    white-space: nowrap !important;
+}
+
+td {
+    padding: 1rem;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 0.95rem;
+    color: var(--text-main);
+    vertical-align: middle;
+    white-space: nowrap !important;
+}
+
+tr:last-child td {
+    border-bottom: none;
+}
+
+td.row-action {
+    white-space: nowrap !important;
+    vertical-align: middle;
+}
+
+.row-action,
+.row-action-group {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 0.4rem !important;
+    white-space: nowrap !important;
+}
+
+.row-action a,
+.btn-company-detail {
+    color: var(--primary);
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 0.35rem 0.75rem;
+    border-radius: 0.375rem;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    transition: all 0.15s;
+}
+
+.btn-company-detail:hover {
+    background-color: var(--primary);
+    color: #ffffff;
+}
+
+.row-action .btn-company-buy,
+.btn-company-buy {
+    background-color: var(--accent-green) !important;
+    color: #ffffff !important;
+    border: 1px solid var(--accent-green) !important;
+    font-size: 0.875rem;
+    font-weight: 600;
+    padding: 0.35rem 0.75rem;
+    border-radius: 0.375rem;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    transition: all 0.15s;
+    margin-left: 0;
+}
+
+.btn-company-buy:hover {
+    background-color: #059669 !important;
+    border-color: #059669 !important;
+}
+
+/* Global Notification Overlay */
+.global-notification-overlay {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 99999;
+    animation: overlaySlideDown 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    max-width: calc(100vw - 2rem);
+}
+
+@keyframes overlaySlideDown {
+    from { opacity: 0; transform: translate(-50%, -24px) scale(0.96); }
+    to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+@keyframes overlayFadeOut {
+    from { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    to { opacity: 0; transform: translate(-50%, -16px) scale(0.96); }
+}
+
+.notification-overlay-content {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    background: #1e293b;
+    color: #ffffff;
+    border: 1.5px solid #3b82f6;
+    box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.5), 0 0 15px rgba(59, 130, 246, 0.35);
+    padding: 0.85rem 1.25rem;
+    border-radius: 9999px;
+}
+
+.notification-overlay-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: #f8fafc;
+}
+
+.btn-overlay-view {
+    background: #3b82f6;
+    color: #ffffff;
+    padding: 0.35rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.btn-overlay-view:hover {
+    background: #2563eb;
+}
+
+.btn-overlay-close {
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    font-size: 1.2rem;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0 0.25rem;
+}
+
+/* ==========================================================================
+   Mobile-First Responsive Layout Fixes (Smartphones & Tablets)
+   ========================================================================== */
+
+@media (max-width: 900px) {
+    body {
+        padding: 1.25rem 0.75rem;
+    }
+
+    .container,
+    .header {
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 768px) {
+    /* Prevent inscriptions overlapping in header */
+    .header {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+        gap: 0.75rem;
+        padding-bottom: 0.75rem;
+    }
+
+    .header-title-group h1,
+    .header h1 {
+        font-size: 1.35rem;
+    }
+
+    .nav-links,
+    .nav-actions {
+        justify-content: center;
+        width: 100%;
+        gap: 0.5rem;
+    }
+
+    .player-badge {
+        justify-content: center;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    /* Grids collapse cleanly into 1 column */
+    .dashboard-grid,
+    .form-grid,
+    .details-grid {
+        grid-template-columns: 1fr !important;
+        gap: 0.75rem !important;
+    }
+
+    /* Form banners & controls */
+    .actor-header,
+    .player-info-banner {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 0.75rem !important;
+        text-align: left !important;
+    }
+
+    .field-with-side {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 0.5rem !important;
+    }
+
+    .side-badge {
+        text-align: center !important;
+        width: 100% !important;
+    }
+
+    /* Buttons are finger-friendly on mobile */
+    .btn-submit-buy,
+    .btn-submit-sell,
+    .btn-modal {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    /* Tables allow smooth touch scroll without clipping */
+    .table-responsive {
+        border-radius: 0.5rem;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+        min-width: 830px;
+    }
+
+    /* Prevent text collisions */
+    .news-title,
+    .card-title {
+        word-break: break-word;
+        overflow-wrap: break-word;
+    }
+
+    /* Modal pop-up scroll handling on mobile */
+    .modal-box {
+        max-height: 92vh !important;
+        margin: auto !important;
+    }
+
+    .modal-body {
+        max-height: calc(92vh - 130px) !important;
+        padding: 1.15rem !important;
+    }
+
+    .details-grid {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+@media (max-width: 480px) {
+    body {
+        padding: 0.75rem 0.5rem;
+    }
+
+    .header-title-group h1,
+    .header h1 {
+        font-size: 1.2rem;
+    }
+
+    .btn-nav,
+    .btn-back {
+        padding: 0.35rem 0.65rem;
+        font-size: 0.8rem;
+    }
+
+    .player-badge {
+        font-size: 0.8rem;
+        padding: 0.35rem 0.65rem;
+    }
+
+    .global-notification-overlay {
+        width: calc(100vw - 1rem);
+        max-width: calc(100vw - 1rem);
+        top: 10px;
+    }
+
+    .notification-overlay-content {
+        padding: 0.65rem 0.85rem;
+        font-size: 0.85rem;
+    }
+
+    .notification-overlay-title {
+        font-size: 0.85rem;
+    }
+
+    table {
+        min-width: 830px;
+    }
+
+    .row-action,
+    .row-action-group {
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        white-space: nowrap !important;
+    }
+
+    th, td {
+        padding: 0.65rem 0.5rem;
+        font-size: 0.85rem;
+    }
 }

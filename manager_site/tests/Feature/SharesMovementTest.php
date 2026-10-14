@@ -212,7 +212,7 @@ test('player can sell shares to system at actual price via POST /{player_id}/Sha
     expect($share->quantity)->toEqual(6);
 });
 
-test('player can sell shares to another player at custom agreed price', function () {
+test('player selling to another player creates a notification proposal without direct transfer', function () {
     $this->seed(CompaniSeeder::class);
 
     $seller = Player::create([
@@ -234,7 +234,7 @@ test('player can sell shares to another player at custom agreed price', function
         'quantity' => 5,
     ]);
 
-    // Agreed price: 3000.00 each for 2 shares = 6000.00
+    // Sell proposal to player: 3000.00 each for 2 shares
     $response = $this->withSession(['player_id' => $seller->id])
         ->post('/'.$seller->id.'/SharesMovement', [
             'action_type' => 'SELL',
@@ -246,17 +246,34 @@ test('player can sell shares to another player at custom agreed price', function
 
     $response->assertRedirect('/'.$seller->id.'/SharesMovement');
 
+    // Capitals and shares must remain unchanged until accepted
     $seller->refresh();
     $buyer->refresh();
 
-    expect((float) $seller->capital)->toEqual(16000.0);
-    expect((float) $buyer->capital)->toEqual(44000.0);
+    expect((float) $seller->capital)->toEqual(10000.0);
+    expect((float) $buyer->capital)->toEqual(50000.0);
 
     $sellerShare = CompanyShare::where('player_id', $seller->id)->where('company_id', $apple->id)->first();
-    expect($sellerShare->quantity)->toEqual(3);
+    expect($sellerShare->quantity)->toEqual(5);
 
     $buyerShare = CompanyShare::where('player_id', $buyer->id)->where('company_id', $apple->id)->first();
-    expect($buyerShare->quantity)->toEqual(2);
+    expect($buyerShare)->toBeNull();
+
+    // A SELL_PROPOSAL notification must be created
+    $this->assertDatabaseHas('notifications', [
+        'type' => Notification::TYPE_SELL_PROPOSAL,
+        'sender_type' => 'PLAYER',
+        'sender_id' => $seller->id,
+        'receiver_type' => 'PLAYER',
+        'receiver_id' => $buyer->id,
+        'status' => Notification::STATUS_PENDING,
+    ]);
+
+    // No transaction should be created yet
+    $this->assertDatabaseMissing('transactions', [
+        'seller_id' => $seller->id,
+        'buyer_id' => $buyer->id,
+    ]);
 });
 
 test('web route /SharesMovement is accessible by registered player and returns 200', function () {
@@ -534,4 +551,3 @@ test('cannot sell more shares than owned', function () {
     // Shares unchanged
     expect(CompanyShare::where('player_id', $player->id)->where('company_id', $apple->id)->first()->quantity)->toBe(3);
 });
-

@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manager Live - Sala d'attesa Giocatore</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/app.js" defer></script>
     <style>
         :root {
             --bg-color: #0f172a;
@@ -16,11 +18,18 @@
             --accent-purple: #8b5cf6;
         }
 
-        * {
+        *, *::before, *::after {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        html, body {
+            overflow-x: hidden !important;
+            max-width: 100vw;
+            width: 100%;
+            box-sizing: border-box;
         }
 
         body {
@@ -28,6 +37,7 @@
             color: var(--text-main);
             min-height: 100vh;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
             padding: 1.5rem;
@@ -39,11 +49,13 @@
             display: flex;
             flex-direction: column;
             align-items: center;
+            box-sizing: border-box;
         }
 
         .header {
             text-align: center;
             margin-bottom: 2rem;
+            width: 100%;
         }
 
         .header h1 {
@@ -61,6 +73,7 @@
 
         .player-card {
             width: 100%;
+            max-width: 100% !important;
             background: var(--card-bg);
             border: 1px solid var(--border-color);
             border-radius: 1rem;
@@ -68,6 +81,9 @@
             box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
             margin-bottom: 1.5rem;
             text-align: center;
+            overflow-x: auto;
+            box-sizing: border-box;
+            -webkit-overflow-scrolling: touch;
         }
 
         .avatar-circle {
@@ -90,6 +106,25 @@
             font-weight: 700;
             color: #ffffff;
             margin-bottom: 1.5rem;
+        }
+
+        .btn-reload {
+            background: rgba(59, 130, 246, 0.25);
+            border: 1px solid rgba(59, 130, 246, 0.6);
+            color: #93c5fd;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.25rem 0.65rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            margin-bottom: 1.5rem;
+        }
+
+        .btn-reload:hover {
+            background: #3b82f6;
+            color: #ffffff;
+            border-color: #3b82f6;
         }
 
         .capital-block {
@@ -152,7 +187,10 @@
             <div class="avatar-circle">
                 {{ strtoupper(substr($name, 0, 1)) }}
             </div>
-            <div class="player-name" id="playerNameDisplay">{{ $name }}</div>
+            <div style="display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-bottom: 1.5rem;">
+                <div class="player-name" id="playerNameDisplay" style="margin-bottom: 0;">{{ $name }}</div>
+                <button type="button" class="btn-reload" onclick="window.location.reload();" title="Ricarica i dati della pagina" style="margin-bottom: 0;">Ricarica</button>
+            </div>
 
             <div class="capital-block">
                 <div class="capital-label">Capitale Ricevuto</div>

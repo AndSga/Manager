@@ -33,6 +33,10 @@ use Illuminate\Support\Carbon;
  * @property Collection<int, Holding> $holdings
  * @property Collection<int, CompanyShare> $companyShares
  * @property Collection<int, Company> $ownedCompanies
+ * @property Collection<int, Notification> $sentNotifications
+ * @property Collection<int, Notification> $receivedNotifications
+ * @property Collection<int, Transaction> $sellerTransactions
+ * @property Collection<int, Transaction> $buyerTransactions
  */
 class Player extends Model
 {
@@ -153,5 +157,24 @@ class Player extends Model
     {
         return $this->morphMany(Notification::class, 'receiver');
     }
-}
 
+    /**
+     * Transactions where this player is the seller.
+     *
+     * @return MorphMany<Transaction, $this>
+     */
+    public function sellerTransactions(): MorphMany
+    {
+        return $this->morphMany(Transaction::class, 'seller');
+    }
+
+    /**
+     * Transactions where this player is the buyer.
+     *
+     * @return MorphMany<Transaction, $this>
+     */
+    public function buyerTransactions(): MorphMany
+    {
+        return $this->morphMany(Transaction::class, 'buyer');
+    }
+}

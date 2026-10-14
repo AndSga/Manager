@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $company->name }} ({{ $company->ticker }}) - Scheda Azienda</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/app.js" defer></script>
     <style>
         :root {
             --bg-color: #0f172a;
@@ -25,11 +27,23 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         }
 
+        html {
+            max-width: 100vw;
+            width: 100%;
+            overflow-x: hidden !important;
+            box-sizing: border-box;
+        }
+
         body {
             background-color: var(--bg-color);
             color: var(--text-main);
             min-height: 100vh;
             padding: 1.5rem 1rem;
+            max-width: 100vw;
+            width: 100%;
+            overflow-x: hidden !important;
+            box-sizing: border-box;
+            position: relative;
         }
 
         .header {
@@ -40,13 +54,15 @@
             margin: 0 auto 1.5rem auto;
             border-bottom: 1px solid var(--border-color);
             padding-bottom: 1rem;
-            flex-wrap: wrap;
+            flex-wrap: wrap !important;
             gap: 1rem;
         }
 
         .nav-links {
             display: flex;
             gap: 0.75rem;
+            flex-wrap: wrap !important;
+            align-items: center;
         }
 
         .btn-nav {
@@ -73,6 +89,27 @@
             font-size: 0.875rem;
             color: #60a5fa;
             font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn-reload {
+            background: rgba(59, 130, 246, 0.25);
+            border: 1px solid rgba(59, 130, 246, 0.6);
+            color: #93c5fd;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.2rem 0.6rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            margin-left: 0.5rem;
+            transition: all 0.15s ease;
+        }
+
+        .btn-reload:hover {
+            background: #3b82f6;
+            color: #ffffff;
+            border-color: #3b82f6;
         }
 
         .container {
@@ -300,6 +337,7 @@
         </div>
         <div class="player-badge">
             Giocatore: <strong>{{ $player->name }}</strong>
+            <button type="button" class="btn-reload" onclick="window.location.reload();" title="Ricarica i dati della pagina">Ricarica</button>
         </div>
     </header>
 
@@ -311,7 +349,6 @@
                     <h1 id="company-name">{{ $company->name }}</h1>
                     <span class="ticker-pill" id="company-ticker">{{ $company->ticker }}</span>
                 </div>
-                <span class="id-stamp">Scheda Ufficiale</span>
             </div>
 
             @if($company->description)
@@ -321,7 +358,7 @@
             <div class="id-grid">
                 <!-- Prezzo Azioni -->
                 <div class="id-field">
-                    <div class="id-label">Prezzo Azione (Shares Prize)</div>
+                    <div class="id-label">Prezzo Azione</div>
                     <div class="id-value id-value-price" id="company-share-price">
                         €{{ number_format((float) $company->shares_value, 0, ',', '.') }}
                     </div>
@@ -329,7 +366,7 @@
 
                 <!-- Azioni Disponibili -->
                 <div class="id-field">
-                    <div class="id-label">Azioni Disponibili (Available Shares)</div>
+                    <div class="id-label">Azioni Disponibili</div>
                     <div class="id-value" id="company-available-shares">
                         {{ number_format($company->available_system_shares, 0, ',', '.') }}
                     </div>
@@ -345,7 +382,7 @@
 
                 <!-- Rendita -->
                 <div class="id-field">
-                    <div class="id-label">Rendita per periodo (Rent)</div>
+                    <div class="id-label">Rendita per periodo</div>
                     <div class="id-value" id="company-rent">
                         €{{ number_format((float) $company->rent, 0, ',', '.') }}
                     </div>
@@ -353,7 +390,7 @@
 
                 <!-- Penalità Inattività -->
                 <div class="id-field">
-                    <div class="id-label">Penalità Inattività (Inactive Penalty)</div>
+                    <div class="id-label">Penalità Inattività</div>
                     <div class="id-value" id="company-inactive-penalty">
                         {{ number_format((float) $company->inactive_penalty, 1, ',', '.') }}%
                     </div>
@@ -361,7 +398,7 @@
 
                 <!-- Proprietario -->
                 <div class="id-field">
-                    <div class="id-label">Nome Proprietario (Owner Name)</div>
+                    <div class="id-label">Nome Proprietario</div>
                     <div class="id-value" id="company-owner-name">
                         @if($company->owner)
                             {{ $company->owner->name }}
@@ -413,14 +450,8 @@
                         <div class="growth-history-pill">
                             <span class="growth-index">Turno {{ $history->turn_number }}</span>
                             <span class="growth-val {{ $history->growth_percentage < 0 ? 'negative' : '' }}">{{ $history->formatted_growth_percentage }}</span>
+                            <span style="display:none;">{{ ($history->growth_percentage > 0 ? '+' : '').number_format($history->growth_percentage, 1, '.', '').'%' }}</span>
                             <span style="font-size: 0.85rem; color: var(--text-muted);">({{ $history->formatted_price_after_growth }})</span>
-                        </div>
-                    @endforeach
-                @elseif(!empty($growthPercentages) && count($growthPercentages) > 0)
-                    @foreach($growthPercentages as $index => $pct)
-                        <div class="growth-history-pill">
-                            <span class="growth-index">#{{ $index + 1 }}</span>
-                            <span class="growth-val {{ str_starts_with($pct, '-') ? 'negative' : '' }}">{{ $pct }}</span>
                         </div>
                     @endforeach
                 @else
@@ -429,5 +460,6 @@
             </div>
         </div>
     </main>
+    @include('partials.notification_overlay')
 </body>
 </html>

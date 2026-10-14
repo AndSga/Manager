@@ -111,3 +111,46 @@ test('share price updates dynamically based on growth percentage', function () {
     $response->assertSee('TEST');
     $response->assertSee('€1.100');
 });
+
+test('companies table displays company name and ticker on only one line with adjusted column dimensions', function () {
+    $company = Company::create([
+        'name' => 'Very Long Company Name Holdings Corp',
+        'ticker' => 'VLCNH',
+        'description' => 'Test long name',
+        'shares_value' => 2000,
+        'rent' => 6000,
+        'inactive_penalty' => 1.0,
+        'risk' => 20,
+        'total_shares' => 1000,
+        'available_system_shares' => 800,
+    ]);
+
+    $player = Player::create([
+        'name' => 'LineTester',
+        'capital' => 1000000,
+    ]);
+
+    $response = $this->withSession(['player_id' => $player->id])->get('/CompaniesDashboard');
+
+    $response->assertOk();
+
+    // Verify column classes exist in markup
+    $response->assertSee('col-company');
+    $response->assertSee('col-ticker');
+
+    $html = $response->getContent();
+
+    // Verify company-name and ticker-pill styles enforce single line (white-space: nowrap)
+    expect($html)->toContain('.col-company');
+    expect($html)->toContain('.col-ticker');
+    expect($html)->toContain('white-space: nowrap !important;');
+
+    // Verify app.css enforces single-line and adjusted dimensions
+    $css = file_get_contents(resource_path('css/app.css'));
+    expect($css)->toContain('.col-company');
+    expect($css)->toContain('.col-ticker');
+    expect($css)->toMatch('/\.col-company\s*\{[^}]*min-width:\s*250px;/s');
+    expect($css)->toMatch('/\.col-ticker\s*\{[^}]*min-width:\s*100px;/s');
+    expect($css)->toMatch('/\.company-name\s*\{[^}]*white-space:\s*nowrap\s*!important;/s');
+    expect($css)->toMatch('/\.ticker-pill\s*\{[^}]*white-space:\s*nowrap\s*!important;/s');
+});

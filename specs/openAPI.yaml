@@ -409,7 +409,7 @@ paths:
         content:
           '*/*':
             schema:
-              $ref: "#/components/schemas/TradeNotificationObject"
+              $ref: "#/components/schemas/TradeOperationObject"
       responses:
         '303':
           description: purchase done correctly
@@ -441,7 +441,7 @@ paths:
         content:
           '*/*':
             schema:
-              $ref: "#/components/schemas/TradeNotificationObject"
+              $ref: "#/components/schemas/TradeOperationObject"
       responses:
         '303':
           description: sale done correctly
@@ -503,6 +503,142 @@ paths:
               schema:
                 type: string
 
+  /news/accept:
+    post:
+      summary: accepting transaction or holding partnership
+      requestBody:
+        required: true
+        content:
+          '*/*':
+            schema:
+              $ref: "#/components/schemas/NotificationResponselObject"
+      responses:
+        '303':
+          description: proposal accepted
+          headers:
+            Location:
+                description: redirecting to dashboard
+                schema:
+                  type: string
+        '401':
+          description: player not registered
+          headers:
+            Location:
+              description: redirecting to registration page
+              schema:
+                type: string
+        '404':
+          description: page not found
+
+  /news/deny:
+    post:
+      summary: Rejceting transaction or holding partnership
+      requestBody:
+        required: true
+        content:
+          '*/*':
+            schema:
+              $ref: "#/components/schemas/NotificationResponselObject"
+      responses:
+        '303':
+          description: proposal accepted
+          headers:
+            Location:
+                description: redirecting to dashboard
+                schema:
+                  type: string
+        '401':
+          description: player not registered
+          headers:
+            Location:
+              description: redirecting to registration page
+              schema:
+                type: string
+        '404':
+          description: page not found
+
+  /news/propose:
+    post:
+      summary: proposing a "BUY_REQUEST"
+      requestBody:
+        required: true
+        content:
+          '*/*':
+            schema:
+              $ref: "#/components/schemas/NotificationResponselObject"
+      responses:
+        '303':
+          description: proposing a trade
+          headers:
+            Location:
+                description: redirecting to the buying section
+                schema:
+                  type: string
+                  example: "/operation"
+        '401':
+          description: player not registered
+          headers:
+            Location:
+              description: redirecting to registration page
+              schema:
+                type: string
+        '404':
+          description: page not found
+
+  /news/acceptPartnership:
+    post:
+      summary: Rejceting transaction or holding partnership
+      requestBody:
+        required: true
+        content:
+          '*/*':
+            schema:
+              $ref: "#/components/schemas/NotificationResponselObject"
+      responses:
+        '303':
+          description: proposal accepted
+          headers:
+            Location:
+                description: redirecting to dashboard
+                schema:
+                  type: string
+        '401':
+          description: player not registered
+          headers:
+            Location:
+              description: redirecting to registration page
+              schema:
+                type: string
+        '404':
+          description: page not found
+
+  /news/denypartnership:
+    post:
+      summary: Rejceting transaction or holding partnership
+      requestBody:
+        required: true
+        content:
+          '*/*':
+            schema:
+              $ref: "#/components/schemas/NotificationResponselObject"
+      responses:
+        '303':
+          description: proposal accepted
+          headers:
+            Location:
+                description: redirecting to dashboard
+                schema:
+                  type: string
+        '401':
+          description: player not registered
+          headers:
+            Location:
+              description: redirecting to registration page
+              schema:
+                type: string
+        '404':
+          description: page not found
+
 components:
   schemas:
     RegistrationRequest:
@@ -522,22 +658,36 @@ components:
           maxLength: 6
           example: "123456"
 
-    TradeNotificationObject:
+    TradeOperationObject:
       type: object
       required:
+        - holding_id
+        - target_type
+        - receiver_id
         - company_id
         - quantity
         - price
       properties:
+        holding_id:
+          description: Id of which holdign the player chose, null if is the player himself to do the trade
+          nullable: true
+          type: integer
+        traget_type:
+          description: enum (SYSTEM, PLAYER, HOLDING)
+          type: string
+        receiver_id:
+          description: Id of which player or holding is receiving the trade, null in case of system
+          nullable: true
+          type: integer
         company_id:
           description: Id of the company whose shares are buying
-          nullable: true
           type: integer
         quantity:
           description: quantity of shares buyed
           type: integer
         price:
-          description: price of a single share
+          description: price of a single share, null in case of target_type SYSTEM
+          nullable: true
           type: number
           format: float
 
@@ -566,3 +716,12 @@ components:
                 minimum: 1.00
         holding_name:
           type: string
+
+    NotificationResponselObject:
+      type: object
+      required:
+        - notification_id
+      properties:
+        notification_id:
+          description: Id of the notification to which the player responded
+          type: integer

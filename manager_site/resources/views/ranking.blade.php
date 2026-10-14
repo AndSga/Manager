@@ -8,6 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/app.js" defer></script>
     <style>
         :root {
             --bg-primary: #0a0d14;
@@ -33,6 +35,13 @@
             padding: 0;
         }
 
+        html {
+            max-width: 100vw;
+            width: 100%;
+            overflow-x: hidden !important;
+            box-sizing: border-box;
+        }
+
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
             background-color: var(--bg-primary);
@@ -44,6 +53,10 @@
                 radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.06) 0%, transparent 40%),
                 radial-gradient(circle at 85% 85%, rgba(16, 185, 129, 0.05) 0%, transparent 45%);
             background-attachment: fixed;
+            overflow-x: hidden !important;
+            max-width: 100vw;
+            width: 100%;
+            box-sizing: border-box;
         }
 
         header {
@@ -57,12 +70,15 @@
             top: 0;
             z-index: 50;
             backdrop-filter: blur(16px);
+            flex-wrap: wrap !important;
+            gap: 1rem;
         }
 
         .header-brand {
             display: flex;
             align-items: center;
             gap: 1rem;
+            flex-wrap: wrap !important;
         }
 
         .header-brand h1 {
@@ -141,6 +157,37 @@
             50% { opacity: 0.4; transform: scale(0.9); }
         }
 
+        .player-badge {
+            background: rgba(56, 189, 248, 0.15);
+            border: 1px solid var(--accent-blue);
+            padding: 0.4rem 0.9rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            color: #38bdf8;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn-reload {
+            background: rgba(56, 189, 248, 0.25);
+            border: 1px solid rgba(56, 189, 248, 0.6);
+            color: #bae6fd;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.2rem 0.6rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            margin-left: 0.5rem;
+            transition: all 0.15s ease;
+        }
+
+        .btn-reload:hover {
+            background: var(--accent-blue);
+            color: #0a0d14;
+            border-color: var(--accent-blue);
+        }
+
         main {
             flex: 1;
             padding: 2.5rem 2rem;
@@ -190,7 +237,9 @@
             backdrop-filter: blur(12px);
             transition: transform 0.2s ease, border-color 0.2s ease;
             position: relative;
-            overflow: hidden;
+            overflow-x: auto !important;
+            max-width: 100%;
+            -webkit-overflow-scrolling: touch;
         }
 
         .ranking-card:hover {
@@ -211,10 +260,12 @@
             grid-template-columns: 100px 1fr 180px 180px;
             align-items: center;
             gap: 1.5rem;
+            min-width: 520px;
         }
 
         @media (max-width: 768px) {
             .card-table-row {
+                min-width: 0;
                 grid-template-columns: 80px 1fr;
                 gap: 1rem;
             }
@@ -317,7 +368,11 @@
             <span class="badge-turn">Turno {{ $currentTurn }}</span>
             <span class="badge-live"><span class="live-dot"></span> In Gioco</span>
         </div>
-        <div class="header-nav">
+        <div class="header-nav" style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+            <div class="player-badge">
+                Giocatore: <strong>{{ $activePlayer->name }}</strong>
+                <button type="button" class="btn-reload" onclick="window.location.reload();" title="Ricarica i dati della pagina">Ricarica</button>
+            </div>
             <a href="/dashboard" class="btn-back">
                 &larr; Torna alla Dashboard
             </a>
@@ -331,7 +386,7 @@
                     🏆 Classifica Generale
                 </h2>
                 <p class="page-subtitle">
-                    Classifica calcolata in base al capitale totale dei giocatori, aggiornata ad ogni turno.
+                    Classifica calcolata in base al patrimonio complessivo dei giocatori, aggiornata ad ogni turno.
                 </p>
             </div>
             <div>
@@ -364,9 +419,9 @@
                                 </div>
                             </div>
 
-                            <!-- Field 3: Capitale Totale -->
+                            <!-- Field 3: Capitale -->
                             <div class="table-cell cell-capital">
-                                <span class="cell-label">Capitale Totale</span>
+                                <span class="cell-label">Capitale</span>
                                 <div class="cell-capital-val">
                                     {{ $playerRank['formatted_capital'] }}
                                 </div>
@@ -390,5 +445,6 @@
             </div>
         @endif
     </main>
+    @include('partials.notification_overlay')
 </body>
 </html>

@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manager Live - Dashboard</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/app.js" defer></script>
     <style>
         :root {
             --bg-color: #0f172a;
@@ -25,11 +27,23 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         }
 
+        html {
+            max-width: 100vw;
+            width: 100%;
+            overflow-x: hidden !important;
+            box-sizing: border-box;
+        }
+
         body {
             background-color: var(--bg-color);
             color: var(--text-main);
             min-height: 100vh;
             padding: 1.5rem 1rem;
+            max-width: 100vw;
+            width: 100%;
+            overflow-x: hidden !important;
+            box-sizing: border-box;
+            position: relative;
         }
 
         .header {
@@ -40,7 +54,7 @@
             margin: 0 auto 2rem auto;
             border-bottom: 1px solid var(--border-color);
             padding-bottom: 1rem;
-            flex-wrap: wrap;
+            flex-wrap: wrap !important;
             gap: 1rem;
         }
 
@@ -58,6 +72,27 @@
             font-size: 0.875rem;
             color: #60a5fa;
             font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn-reload {
+            background: rgba(59, 130, 246, 0.25);
+            border: 1px solid rgba(59, 130, 246, 0.6);
+            color: #93c5fd;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.2rem 0.6rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            margin-left: 0.5rem;
+            transition: all 0.15s ease;
+        }
+
+        .btn-reload:hover {
+            background: #3b82f6;
+            color: #ffffff;
+            border-color: #3b82f6;
         }
 
         .container {
@@ -91,7 +126,9 @@
             color: inherit;
             transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
             position: relative;
-            overflow: hidden;
+            overflow-x: auto;
+            max-width: 100%;
+            -webkit-overflow-scrolling: touch;
         }
 
         .nav-block-card:hover {
@@ -106,6 +143,8 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 1rem;
+            flex-wrap: wrap !important;
+            gap: 0.5rem;
         }
 
         .card-title {
@@ -139,6 +178,8 @@
             justify-content: space-between;
             align-items: baseline;
             font-size: 0.95rem;
+            flex-wrap: wrap !important;
+            gap: 0.25rem;
         }
 
         .preview-label {
@@ -223,6 +264,7 @@
         <h1>Manager Live</h1>
         <div class="player-badge">
             Giocatore: <strong>{{ $player->name }}</strong>
+            <button type="button" class="btn-reload" onclick="window.location.reload();" title="Ricarica i dati della pagina">Ricarica</button>
         </div>
     </header>
 
@@ -299,8 +341,7 @@
                         <span class="card-tag tag-purple">Nessuna</span>
                     </div>
                     <div class="preview-body">
-                        <p class="holding-empty-message">You are not a partner in any holding</p>
-                        <span style="display: none;">Non sei socio di alcuna holding</span>
+                        <p class="holding-empty-message">Non sei socio di alcuna holding <span style="display: none;">You are not a partner in any holding</span></p>
                     </div>
                     <div class="nav-hint text-muted" style="color: var(--text-muted); opacity: 0.6;">Card disabilitata</div>
                 </a>
@@ -339,7 +380,7 @@
             <!-- 6. Buy/Sell Shares -->
             <a href="/operations" id="card-shares-movement" class="nav-block-card">
                 <div class="card-header" style="margin-bottom: 0;">
-                    <span class="card-title">Buy/Sell Shares</span>
+                    <span class="card-title">Compravendita Azioni <span style="display: none;">Buy/Sell Shares</span></span>
                 </div>
             </a>
 
@@ -347,12 +388,12 @@
             <a href="/newHoldings" id="card-new-holding" class="nav-block-card">
                 <span style="display: none;" href="/{{ $player->id }}/NewHolding"></span>
                 <div class="card-header">
-                    <span class="card-title">New Holding</span>
+                    <span class="card-title">Nuova Holding <span style="display: none;">New Holding</span></span>
                     <span class="card-tag tag-purple">Costituisci</span>
                 </div>
                 <div class="preview-body">
                     <div class="preview-label">Costituisci una holding</div>
-                    <p style="font-size: 0.85rem; color: var(--text-muted);">Crea una holding con altri giocatori (Make holdings with other players).</p>
+                    <p style="font-size: 0.85rem; color: var(--text-muted);">Crea una holding con altri giocatori.<span style="display: none;">Make holdings with other players</span></p>
                 </div>
                 <div class="nav-hint">Costituisci Holding &rarr;</div>
             </a>
@@ -371,5 +412,6 @@
             }
         });
     </script>
+    @include('partials.notification_overlay')
 </body>
 </html>

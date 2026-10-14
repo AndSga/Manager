@@ -1,6 +1,5 @@
 <?php
 
-use App\Models\GameEvent;
 use App\Models\Holding;
 use App\Models\HoldingMember;
 use App\Models\Notification;
@@ -556,4 +555,3 @@ test('dashboard links to /newHoldings for creating new holdings', function () {
     $response->assertSee('href="/newHoldings"', false);
     $response->assertSee('id="card-new-holding"', false);
 });
-

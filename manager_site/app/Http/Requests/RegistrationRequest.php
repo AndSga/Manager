@@ -25,7 +25,7 @@ class RegistrationRequest extends FormRequest
      */
     public function rules(): array
     {
-        //$game = Game::get('code')->where('code', )
+        // $game = Game::get('code')->where('code', )
 
         return [
             'name' => ['required', 'string', 'min:3', 'max:30'],

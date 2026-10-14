@@ -149,4 +149,3 @@ test('notification factory creates valid instances', function () {
     expect($notification->receiver)->toBeInstanceOf(Player::class);
     expect($notification->details)->toBeArray();
 });
-

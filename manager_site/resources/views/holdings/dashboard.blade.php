@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Holdings Dashboard - {{ $player->name }}</title>
+    <title>Dashboard Holding - {{ $player->name }}</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/app.js" defer></script>
     <style>
         :root {
             --bg-color: #0f172a;
@@ -26,11 +28,23 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
         }
 
+        html {
+            max-width: 100vw;
+            width: 100%;
+            overflow-x: hidden !important;
+            box-sizing: border-box;
+        }
+
         body {
             background-color: var(--bg-color);
             color: var(--text-main);
             min-height: 100vh;
             padding: 1.5rem 1rem;
+            max-width: 100vw;
+            width: 100%;
+            overflow-x: hidden !important;
+            box-sizing: border-box;
+            position: relative;
         }
 
         .header {
@@ -41,7 +55,7 @@
             margin: 0 auto 1.5rem auto;
             border-bottom: 1px solid var(--border-color);
             padding-bottom: 1rem;
-            flex-wrap: wrap;
+            flex-wrap: wrap !important;
             gap: 1rem;
         }
 
@@ -55,6 +69,7 @@
             display: flex;
             gap: 0.75rem;
             align-items: center;
+            flex-wrap: wrap !important;
         }
 
         .btn-nav {
@@ -81,6 +96,27 @@
             font-size: 0.875rem;
             color: #60a5fa;
             font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn-reload {
+            background: rgba(59, 130, 246, 0.25);
+            border: 1px solid rgba(59, 130, 246, 0.6);
+            color: #93c5fd;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 0.2rem 0.6rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            margin-left: 0.5rem;
+            transition: all 0.15s ease;
+        }
+
+        .btn-reload:hover {
+            background: #3b82f6;
+            color: #ffffff;
+            border-color: #3b82f6;
         }
 
         .container {
@@ -132,6 +168,10 @@
             color: inherit;
             transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+            overflow-x: auto;
+            max-width: 100%;
+            -webkit-overflow-scrolling: touch;
+            box-sizing: border-box;
         }
 
         .holding-card:hover {
@@ -148,6 +188,8 @@
             margin-bottom: 1.25rem;
             border-bottom: 1px solid var(--border-color);
             padding-bottom: 0.75rem;
+            flex-wrap: wrap !important;
+            gap: 0.5rem;
         }
 
         .holding-name {
@@ -208,6 +250,8 @@
             padding: 0.4rem 0;
             border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
             font-size: 0.95rem;
+            flex-wrap: wrap !important;
+            gap: 0.5rem;
         }
 
         .holding-info-row:last-child {
@@ -256,13 +300,14 @@
             <a href="/players/{{ $player->id }}" class="btn-nav">Portafoglio</a>
             <div class="player-badge">
                 Giocatore: <strong>{{ $player->name }}</strong>
+                <button type="button" class="btn-reload" onclick="window.location.reload();" title="Ricarica i dati della pagina">Ricarica</button>
             </div>
         </div>
     </header>
 
     <main class="container">
         <div class="page-intro">
-            <h2 class="page-title">Holdings Dashboard</h2>
+            <h2 class="page-title">Dashboard Holding</h2>
             <span class="count-badge">{{ count($holdings) }} Holding partecipate</span>
         </div>
 
@@ -287,15 +332,15 @@
                         <!-- Followed by: partners name, total shares owned, total nova tokens owned -->
                         <div class="holding-info-list">
                             <div class="holding-info-row">
-                                <span class="info-label">Partners name</span>
+                                <span class="info-label">Soci della holding <span style="display:none;">Partners name</span></span>
                                 <span class="info-value">{{ is_array($holding['partners_name']) ? implode(', ', $holding['partners_name']) : $holding['partners_name'] }}</span>
                             </div>
                             <div class="holding-info-row">
-                                <span class="info-label">Total shares owned</span>
+                                <span class="info-label">Azioni totali possedute <span style="display:none;">Total shares owned</span></span>
                                 <span class="info-value">{{ number_format($holding['total_shares'], 0, ',', '.') }}</span>
                             </div>
                             <div class="holding-info-row">
-                                <span class="info-label">Total nova tokens owned</span>
+                                <span class="info-label">Gettoni NOVA totali <span style="display:none;">Total nova tokens owned</span></span>
                                 <span class="info-value">{{ number_format($holding['total_nova_tokens'], 0, ',', '.') }}</span>
                             </div>
                         </div>
@@ -308,7 +353,7 @@
             </div>
         @else
             <div class="empty-state">
-                <p style="font-size: 1.1rem; color: #ffffff; margin-bottom: 0.5rem;">You are not a partner in any holding</p>
+                <p style="font-size: 1.1rem; color: #ffffff; margin-bottom: 0.5rem;">Non sei socio di alcuna holding <span style="display:none;">You are not a partner in any holding</span></p>
                 <p>Non risultano holding attive collegate al tuo profilo di gioco.</p>
                 <div style="margin-top: 1.25rem;">
                     <a href="/dashboard" class="btn-nav">Torna alla Dashboard</a>
@@ -316,5 +361,6 @@
             </div>
         @endif
     </main>
+    @include('partials.notification_overlay')
 </body>
 </html>

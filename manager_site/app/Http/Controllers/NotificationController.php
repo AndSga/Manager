@@ -4,12 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Company;
 use App\Models\CompanyShare;
+use App\Models\Game;
 use App\Models\GameEvent;
 use App\Models\Holding;
 use App\Models\HoldingMember;
 use App\Models\Notification;
 use App\Models\Player;
-use App\Http\Controllers\HoldingController;
+use App\Models\Transaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -94,6 +95,66 @@ class NotificationController extends Controller
         });
 
         return response()->json($data);
+    }
+
+    /**
+     * Check if there are any new pending notifications for the authenticated player as receiver.
+     * Used exclusively for the on-screen notification overlay ("Hai una nuova notifica").
+     * Explicitly ignores game_events.
+     */
+    public function checkOverlay(Request $request): JsonResponse
+    {
+        $player = $this->resolveActivePlayer($request);
+
+        if (! $player instanceof Player) {
+            return response()->json(['message' => 'Player not registered'], 401);
+        }
+
+        $holdingIds = $player->holdings()->pluck('holdings.id')->all();
+
+        // Query only notifications in PENDING status
+        $pending = Notification::query()
+            ->where('status', Notification::STATUS_PENDING)
+            ->with(['sender', 'receiver'])
+            ->orderBy('id', 'desc')
+            ->get();
+
+        // Filter where player is designated receiver (or member of receiver holding, or public SELL_PROPOSAL)
+        $receiverNotifications = $pending->filter(function (Notification $notif) use ($player, $holdingIds) {
+            if ($notif->type === Notification::TYPE_SELL_PROPOSAL) {
+                // Public sell proposal is received by all players except the seller themselves
+                $isSeller = ($notif->sender_type === 'PLAYER' || $notif->sender_type === Player::class)
+                    && (int) $notif->sender_id === (int) $player->id;
+
+                return ! $isSeller;
+            }
+
+            if ($notif->type === Notification::TYPE_BUY_REQUEST || $notif->type === Notification::TYPE_HOLDING_PARTNERSHIP) {
+                $isDirectReceiver = ($notif->receiver_type === 'PLAYER' || $notif->receiver_type === Player::class)
+                    && (int) $notif->receiver_id === (int) $player->id;
+
+                $isHoldingReceiver = ($notif->receiver_type === 'HOLDING' || $notif->receiver_type === Holding::class)
+                    && in_array((int) $notif->receiver_id, $holdingIds, true);
+
+                return $isDirectReceiver || $isHoldingReceiver;
+            }
+
+            $isDirectReceiver = ($notif->receiver_type === 'PLAYER' || $notif->receiver_type === Player::class)
+                && (int) $notif->receiver_id === (int) $player->id;
+
+            return $isDirectReceiver;
+        })->values();
+
+        $latest = $receiverNotifications->first();
+
+        return response()->json([
+            'success' => true,
+            'has_new_notification' => $receiverNotifications->isNotEmpty(),
+            'message' => $receiverNotifications->isNotEmpty() ? 'Hai una nuova notifica' : null,
+            'count' => $receiverNotifications->count(),
+            'latest_notification_id' => $latest?->id,
+            'latest_title' => $latest?->title,
+        ]);
     }
 
     /**
@@ -351,6 +412,25 @@ class NotificationController extends Controller
                     'body' => "{$buyer->name} ha acquistato {$quantity} quote di {$companyName} da {$seller->name} per un totale di €".number_format($totalCost, 2, ',', '.').'.',
                 ]);
             }
+
+            // 7. Record Transaction
+            if (Schema::hasTable('transactions')) {
+                $gameId = $notification->game_id ?? $buyer->game_id ?? $seller->game_id ?? Game::first()?->id;
+                if ($gameId) {
+                    $pricePerShare = $quantity > 0 ? ($totalCost / $quantity) : (float) ($company->shares_value ?? 0);
+                    Transaction::create([
+                        'game_id' => $gameId,
+                        'turn_number' => $notification->turn_number ?? 1,
+                        'seller_type' => $seller->getMorphClass(),
+                        'seller_id' => $seller->id,
+                        'buyer_type' => $buyer->getMorphClass(),
+                        'buyer_id' => $buyer->id,
+                        'company_id' => (int) $companyId,
+                        'shares_price' => $pricePerShare,
+                        'shares_number' => $quantity,
+                    ]);
+                }
+            }
         });
 
         if ($request->wantsJson()) {
@@ -405,7 +485,7 @@ class NotificationController extends Controller
             $maxOtherPercentage = $maxOtherPercentage !== null ? (float) $maxOtherPercentage : 0.0;
 
             // Majority or equal partners can respond directly; minority partners cannot
-            return ((float) $membership->own_percentage >= $maxOtherPercentage);
+            return (float) $membership->own_percentage >= $maxOtherPercentage;
         }
 
         return false;

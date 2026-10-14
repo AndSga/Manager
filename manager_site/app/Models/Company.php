@@ -36,6 +36,7 @@ use Illuminate\Support\Carbon;
  * @property Model|null $owner
  * @property Collection<int, CompanyShare> $companyShares
  * @property Collection<int, CompanyGrowthHistory> $growthHistories
+ * @property Collection<int, Transaction> $transactions
  */
 class Company extends Model
 {
@@ -130,5 +131,15 @@ class Company extends Model
     public function growthHistories(): HasMany
     {
         return $this->hasMany(CompanyGrowthHistory::class);
+    }
+
+    /**
+     * Transactions involving shares of this company.
+     *
+     * @return HasMany<Transaction, $this>
+     */
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\GameFactory;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,6 +18,11 @@ use Illuminate\Support\Carbon;
  * @property int $code
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property Collection<int, Player> $players
+ * @property Collection<int, Holding> $holdings
+ * @property Collection<int, GameEvent> $gameEvents
+ * @property Collection<int, Notification> $notifications
+ * @property Collection<int, Transaction> $transactions
  */
 class Game extends Model
 {
@@ -82,5 +88,13 @@ class Game extends Model
     public function notifications(): HasMany
     {
         return $this->hasMany(Notification::class);
+    }
+
+    /**
+     * @return HasMany<Transaction, $this>
+     */
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class);
     }
 }

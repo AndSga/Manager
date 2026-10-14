@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manager Live - Lobby</title>
+    <link rel="stylesheet" href="/css/app.css">
+    <script src="/js/app.js" defer></script>
     <style>
         :root {
             --bg-color: #0f172a;
@@ -18,11 +20,18 @@
             --accent-purple: #8b5cf6;
         }
 
-        * {
+        *, *::before, *::after {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        html, body {
+            overflow-x: hidden !important;
+            max-width: 100vw;
+            width: 100%;
+            box-sizing: border-box;
         }
 
         body {
@@ -38,6 +47,7 @@
         .lobby-container {
             width: 100%;
             max-width: 900px;
+            box-sizing: border-box;
         }
 
         .header {
@@ -91,6 +101,8 @@
             justify-content: space-between;
             align-items: center;
             margin-bottom: 1.25rem;
+            flex-wrap: wrap !important;
+            gap: 0.5rem;
         }
 
         .section-title {
@@ -127,6 +139,10 @@
             gap: 0.75rem;
             transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
             animation: fadeIn 0.3s ease-out;
+            max-width: 100% !important;
+            overflow-x: auto;
+            box-sizing: border-box;
+            -webkit-overflow-scrolling: touch;
         }
 
         .player-card:hover {
@@ -160,6 +176,24 @@
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+        }
+
+        .btn-reload {
+            background: rgba(59, 130, 246, 0.25);
+            border: 1px solid rgba(59, 130, 246, 0.6);
+            color: #93c5fd;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 0.15rem 0.5rem;
+            border-radius: 9999px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .btn-reload:hover {
+            background: #3b82f6;
+            color: #ffffff;
+            border-color: #3b82f6;
         }
 
         .player-status {
@@ -250,7 +284,10 @@
                     <div class="player-card" data-player-id="{{ $player->id }}">
                         <div class="player-avatar">{{ strtoupper(substr($player->name, 0, 1)) }}</div>
                         <div class="player-info">
-                            <div class="player-name">{{ $player->name }}</div>
+                            <div style="display: flex; align-items: center; gap: 0.35rem;">
+                                <div class="player-name">{{ $player->name }}</div>
+                                <button type="button" class="btn-reload" onclick="window.location.reload();" title="Ricarica i dati della pagina">Ricarica</button>
+                            </div>
                             <div class="player-status">
                                 <span class="status-dot"></span>
                                 <span>Pronto</span>
@@ -307,7 +344,10 @@
                         card.innerHTML = `
                             <div class="player-avatar">${name.charAt(0).toUpperCase()}</div>
                             <div class="player-info">
-                                <div class="player-name">${name}</div>
+                                <div style="display: flex; align-items: center; gap: 0.35rem;">
+                                    <div class="player-name">${name}</div>
+                                    <button type="button" class="btn-reload" onclick="window.location.reload();" title="Ricarica i dati della pagina">Ricarica</button>
+                                </div>
                                 <div class="player-status">
                                     <span class="status-dot"></span>
                                     <span>Pronto</span>

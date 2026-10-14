@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Company;
 use App\Models\CompanyShare;
+use App\Models\Game;
 use App\Models\GameEvent;
 use App\Models\Holding;
 use App\Models\HoldingMember;
 use App\Models\Notification;
 use App\Models\Player;
+use App\Models\Transaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,14 +49,15 @@ class SellSharesController extends Controller
         }
 
         // 2. Parse seller actor: Player or Holding
-        $sellerType = strtoupper((string) ($request->input('seller_type') ?? 'PLAYER'));
-        $sellerId = $request->input('seller_id');
+        $holdingId = $request->input('holding_id');
+        $sellerType = strtoupper((string) ($request->input('seller_type') ?? ($holdingId ? 'HOLDING' : 'PLAYER')));
+        $sellerId = $request->input('seller_id') ?? $holdingId;
 
         $sellerActor = $activePlayer;
 
-        if ($sellerType === 'HOLDING') {
-            $holdingId = (int) ($sellerId ?? $request->input('holding_id'));
-            $holding = Holding::find($holdingId);
+        if ($holdingId || $sellerType === 'HOLDING') {
+            $resolvedHoldingId = (int) ($holdingId ?? $sellerId);
+            $holding = Holding::find($resolvedHoldingId);
 
             if (! $holding instanceof Holding) {
                 return $this->errorResponse($request, 'Holding non trovata', 400);
@@ -107,20 +110,19 @@ class SellSharesController extends Controller
         }
 
         if (! $sellerShare || (int) $sellerShare->quantity < $quantity) {
-            return $this->errorResponse($request, "Azioni insufficienti da vendere (possedute: ".($sellerShare ? $sellerShare->quantity : 0).")", 400);
+            return $this->errorResponse($request, 'Azioni insufficienti da vendere (possedute: '.($sellerShare ? $sellerShare->quantity : 0).')', 400);
         }
 
-        // 6. Determine target: System vs Other Players (Proposal)
-        $buyerTarget = $request->input('buyer') ?? $request->input('target');
-        $buyerType = strtoupper((string) ($request->input('buyer_type') ?? ''));
-        $buyerId = $request->input('buyer_id');
+        // 6. Determine target: System vs Other Players / Holdings (Proposal)
+        $targetType = strtoupper((string) ($request->input('target_type') ?? $request->input('traget_type') ?? $request->input('buyer_type') ?? ''));
+        $receiverId = $request->input('receiver_id') ?? $request->input('buyer_id') ?? $request->input('buyer') ?? $request->input('target');
 
         $isSystem = false;
-        if ($buyerTarget === 'system' || $buyerType === 'COMPANY' || $buyerType === 'SYSTEM' || (empty($buyerTarget) && empty($buyerType) && empty($buyerId))) {
+        if ($targetType === 'SYSTEM' || $targetType === 'COMPANY' || $receiverId === 'system' || (empty($targetType) && empty($receiverId))) {
             $isSystem = true;
         }
 
-        // Flow A: Selling directly to SYSTEM
+        // Flow A: Selling directly to SYSTEM (Creates Transaction, no Notification)
         if ($isSystem) {
             // Price is fixed by the system (actual stored price)
             $pricePerShare = (float) $company->shares_value;
@@ -145,6 +147,24 @@ class SellSharesController extends Controller
                         'body' => "{$sellerActor->name} ha venduto {$quantity} azioni di {$company->name} al sistema al prezzo di mercato di €".number_format($pricePerShare, 2, ',', '.').' ciascuna.',
                     ]);
                 }
+
+                // Log transaction
+                if (Schema::hasTable('transactions')) {
+                    $gameId = $sellerActor->game_id ?? Game::first()?->id;
+                    if ($gameId) {
+                        Transaction::create([
+                            'game_id' => $gameId,
+                            'turn_number' => 1,
+                            'seller_type' => $sellerActor->getMorphClass(),
+                            'seller_id' => $sellerActor->id,
+                            'buyer_type' => null,
+                            'buyer_id' => null,
+                            'company_id' => $company->id,
+                            'shares_price' => $pricePerShare,
+                            'shares_number' => $quantity,
+                        ]);
+                    }
+                }
             });
 
             $redirectUrl = $this->resolveRedirectUrl($request, $activePlayer);
@@ -161,8 +181,7 @@ class SellSharesController extends Controller
             return redirect($redirectUrl, 303)->with('success', "Vendute {$quantity} azioni di {$company->name} al sistema con successo.");
         }
 
-        // Flow B: Propose to other players / Direct sale proposal
-        // Price can be established freely
+        // Flow B: Selling to PLAYER or HOLDING / Proposal (Creates Notification only, no Transaction)
         $priceInput = $request->input('price') ?? $request->input('sell_price');
         $pricePerShare = is_numeric($priceInput) && (float) $priceInput > 0
             ? (float) $priceInput
@@ -171,50 +190,32 @@ class SellSharesController extends Controller
         $totalValue = $quantity * $pricePerShare;
         $sellerMorph = ($sellerActor instanceof Holding) ? 'HOLDING' : 'PLAYER';
 
-        // Check if a specific player was targeted
-        $specificBuyerId = is_numeric($buyerTarget) ? (int) $buyerTarget : (is_numeric($buyerId) ? (int) $buyerId : null);
-        $targetPlayer = $specificBuyerId ? Player::find($specificBuyerId) : null;
+        $resolvedReceiverType = ($targetType === 'HOLDING') ? 'HOLDING' : (($targetType === 'PLAYER' || (is_numeric($receiverId) && $receiverId !== 'proposal')) ? 'PLAYER' : null);
+        $resolvedReceiverId = is_numeric($receiverId) ? (int) $receiverId : null;
 
-        // If a specific buyer was specified and not 'proposal':
-        if ($targetPlayer instanceof Player && $buyerTarget !== 'proposal') {
-            if ((float) $targetPlayer->capital < $totalValue) {
-                return $this->errorResponse($request, 'L\'acquirente non ha capitale sufficiente', 400);
+        if ($resolvedReceiverId !== null) {
+            $targetEntity = ($resolvedReceiverType === 'HOLDING')
+                ? Holding::find($resolvedReceiverId)
+                : Player::find($resolvedReceiverId);
+
+            if (! $targetEntity) {
+                return $this->errorResponse($request, 'Destinatario non trovato', 400);
             }
 
-            DB::transaction(function () use ($sellerActor, $targetPlayer, $company, $sellerShare, $quantity, $totalValue) {
-                $sellerShare->decrement('quantity', $quantity);
-                $sellerActor->increment('capital', $totalValue);
-
-                $targetPlayer->decrement('capital', $totalValue);
-                $buyerShare = CompanyShare::firstOrCreate(
-                    ['player_id' => $targetPlayer->id, 'company_id' => $company->id],
-                    ['holder_type' => 'PLAYER', 'quantity' => 0]
-                );
-                $buyerShare->increment('quantity', $quantity);
-            });
-
-            $redirectUrl = $this->resolveRedirectUrl($request, $activePlayer);
-
-            if ($request->wantsJson()) {
-                return response()->json([
-                    'success' => true,
-                    'message' => "Vendute {$quantity} azioni di {$company->name} a {$targetPlayer->name}",
-                    'capital' => $sellerActor->fresh()->capital,
-                ], 303, ['Location' => $redirectUrl]);
+            if ($resolvedReceiverType === 'PLAYER' && $sellerActor instanceof Player && $targetEntity->id === $sellerActor->id) {
+                return $this->errorResponse($request, 'Non puoi inviare una proposta a te stesso', 400);
             }
-
-            return redirect($redirectUrl, 303)->with('success', "Azioni trasferite con successo a {$targetPlayer->name}.");
         }
 
-        // Send SELL_PROPOSAL notification broadcasted to all players (REQ-F05 & REQ-F08)
+        // Send SELL_PROPOSAL notification (REQ-F05 & REQ-F08)
         $notification = Notification::create([
             'game_id' => $company->game_id ?? $activePlayer->game_id,
             'turn_number' => 1,
             'type' => Notification::TYPE_SELL_PROPOSAL,
             'sender_type' => $sellerMorph,
             'sender_id' => $sellerActor->id,
-            'receiver_type' => null,
-            'receiver_id' => null,
+            'receiver_type' => $resolvedReceiverType,
+            'receiver_id' => $resolvedReceiverId,
             'status' => Notification::STATUS_PENDING,
             'title' => "Proposta di vendita: {$quantity} quote {$company->name}",
             'details' => [
@@ -224,7 +225,11 @@ class SellSharesController extends Controller
                 'price' => $pricePerShare,
                 'total_price' => $totalValue,
                 'sender_id' => $sellerActor->id,
-                'receiver_id' => null,
+                'sender_type' => $sellerMorph,
+                'receiver_id' => $resolvedReceiverId,
+                'receiver_type' => $resolvedReceiverType,
+                'target_type' => $targetType ?: ($resolvedReceiverId ? 'PLAYER' : null),
+                'holding_id' => ($sellerActor instanceof Holding) ? $sellerActor->id : null,
             ],
         ]);
 
@@ -238,7 +243,7 @@ class SellSharesController extends Controller
             ], 303, ['Location' => $redirectUrl]);
         }
 
-        return redirect($redirectUrl, 303)->with('success', "Proposta di vendita pubblicata con successo nella sezione Notizie.");
+        return redirect($redirectUrl, 303)->with('success', 'Proposta di vendita pubblicata con successo nella sezione Notizie.');
     }
 
     /**

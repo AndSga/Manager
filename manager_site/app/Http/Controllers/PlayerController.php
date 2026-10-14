@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Company;
 use App\Models\Player;
+use App\Models\Transaction;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class PlayerController extends Controller
@@ -67,14 +69,46 @@ class PlayerController extends Controller
         // Recent movements
         /** @var list<array{description: string, type: string, amount: string, shares?: int, date: string}> $movements */
         $movements = [];
-        foreach ($portfolioShares as $item) {
-            $movements[] = [
-                'description' => "Acquisto {$item['shares']} azioni {$item['company_name']}",
-                'type' => 'buy',
-                'amount' => '€'.number_format(124500, 0, ',', '.'),
-                'shares' => $item['shares'],
-                'date' => date('Y-m-d H:i'),
-            ];
+        if (Schema::hasTable('transactions')) {
+            $playerMorph = $player->getMorphClass();
+            $recentTx = Transaction::where(function ($q) use ($player, $playerMorph) {
+                $q->where(function ($sq) use ($player, $playerMorph) {
+                    $sq->where('buyer_type', $playerMorph)
+                        ->where('buyer_id', $player->id);
+                })->orWhere(function ($sq) use ($player, $playerMorph) {
+                    $sq->where('seller_type', $playerMorph)
+                        ->where('seller_id', $player->id);
+                });
+            })->with('company')->latest()->take(10)->get();
+
+            foreach ($recentTx as $tx) {
+                $isBuyer = ($tx->buyer_type === $playerMorph && $tx->buyer_id === $player->id);
+                $cName = $tx->company ? $tx->company->name : "Azienda #{$tx->company_id}";
+                $actionType = $isBuyer ? 'buy' : 'sell';
+                $actionDesc = $isBuyer
+                    ? "Acquisto {$tx->shares_number} azioni {$cName}"
+                    : "Vendita {$tx->shares_number} azioni {$cName}";
+
+                $movements[] = [
+                    'description' => $actionDesc,
+                    'type' => $actionType,
+                    'amount' => '€'.number_format($tx->total_amount, 0, ',', '.'),
+                    'shares' => $tx->shares_number,
+                    'date' => $tx->created_at ? $tx->created_at->format('Y-m-d H:i') : date('Y-m-d H:i'),
+                ];
+            }
+        }
+
+        if (empty($movements)) {
+            foreach ($portfolioShares as $item) {
+                $movements[] = [
+                    'description' => "Acquisto {$item['shares']} azioni {$item['company_name']}",
+                    'type' => 'buy',
+                    'amount' => '€'.number_format(124500, 0, ',', '.'),
+                    'shares' => $item['shares'],
+                    'date' => date('Y-m-d H:i'),
+                ];
+            }
         }
 
         $ownedCompaniesCollection = $player->ownedCompanies()->get();

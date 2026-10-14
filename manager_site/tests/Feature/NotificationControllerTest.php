@@ -369,4 +369,3 @@ test('HOLDING_PARTNERSHIP notifications are visible only to receiver and sender,
         ->postJson("/notifications/{$notif->id}/respond", ['action' => 'accept']);
     $resStrangerAction->assertStatus(403);
 });
-

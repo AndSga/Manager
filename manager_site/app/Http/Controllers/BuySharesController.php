@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Company;
 use App\Models\CompanyShare;
+use App\Models\Game;
 use App\Models\GameEvent;
 use App\Models\Holding;
 use App\Models\HoldingMember;
 use App\Models\Notification;
 use App\Models\Player;
+use App\Models\Transaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,12 +51,12 @@ class BuySharesController extends Controller
         // 2. Parse buyer actor: Player or Holding
         $buyerType = strtoupper((string) ($request->input('buyer_type') ?? 'PLAYER'));
         $buyerId = $request->input('buyer_id');
+        $holdingId = $request->input('holding_id') ?? ($buyerType === 'HOLDING' ? $buyerId : null);
 
         $buyerActor = $activePlayer;
 
-        if ($buyerType === 'HOLDING') {
-            $holdingId = (int) ($buyerId ?? $request->input('holding_id'));
-            $holding = Holding::find($holdingId);
+        if ($holdingId && (int) $holdingId > 0) {
+            $holding = Holding::find((int) $holdingId);
 
             if (! $holding instanceof Holding) {
                 return $this->errorResponse($request, 'Holding non trovata', 400);
@@ -94,17 +96,16 @@ class BuySharesController extends Controller
             return $this->errorResponse($request, 'Quantità di azioni non valida', 400);
         }
 
-        // Determine seller type and target
-        $sellerType = strtoupper((string) ($request->input('seller_type') ?? ''));
-        $target = $request->input('target') ?? $request->input('seller');
-        $sellerId = $request->input('seller_id');
+        // Determine target_type and receiver
+        $targetType = strtoupper((string) ($request->input('target_type') ?? $request->input('traget_type') ?? $request->input('seller_type') ?? ''));
+        $receiverId = $request->input('receiver_id') ?? $request->input('seller_id') ?? $request->input('target') ?? $request->input('seller');
 
         $isSystem = false;
-        if ($sellerType === 'COMPANY' || $sellerType === 'SYSTEM' || $target === 'system' || empty($sellerType) && empty($sellerId)) {
+        if ($targetType === 'SYSTEM' || $targetType === 'COMPANY' || $receiverId === 'system' || (empty($targetType) && empty($receiverId))) {
             $isSystem = true;
         }
 
-        // 5. Flow A: Purchase directly from SYSTEM
+        // 5. Flow A: Purchase directly from SYSTEM (Creates Transaction, no Notification)
         if ($isSystem) {
             $price = (float) $company->shares_value;
             $totalCost = $quantity * $price;
@@ -151,6 +152,24 @@ class BuySharesController extends Controller
                         'body' => "{$buyerActor->name} ha acquistato {$quantity} azioni di {$company->name} dal sistema al prezzo di €".number_format($company->shares_value, 2, ',', '.').'.',
                     ]);
                 }
+
+                // Log transaction
+                if (Schema::hasTable('transactions')) {
+                    $gameId = $buyerActor->game_id ?? Game::first()?->id;
+                    if ($gameId) {
+                        Transaction::create([
+                            'game_id' => $gameId,
+                            'turn_number' => 1,
+                            'seller_type' => null,
+                            'seller_id' => null,
+                            'buyer_type' => $buyerActor->getMorphClass(),
+                            'buyer_id' => $buyerActor->id,
+                            'company_id' => $company->id,
+                            'shares_price' => (float) $company->shares_value,
+                            'shares_number' => $quantity,
+                        ]);
+                    }
+                }
             });
 
             $redirectUrl = $this->resolveRedirectUrl($request, $activePlayer);
@@ -182,18 +201,21 @@ class BuySharesController extends Controller
 
         // Resolve seller actor
         $sellerActor = null;
-        if ($sellerType === 'HOLDING') {
-            $sellerActor = Holding::find((int) $sellerId);
+        $resolvedSellerType = ($targetType === 'HOLDING') ? 'HOLDING' : 'PLAYER';
+        $resolvedSellerId = (int) $receiverId;
+
+        if ($resolvedSellerType === 'HOLDING') {
+            $sellerActor = Holding::find($resolvedSellerId);
         } else {
-            $sellerActor = Player::find((int) $sellerId);
-            $sellerType = 'PLAYER';
+            $sellerActor = Player::find($resolvedSellerId);
+            $resolvedSellerType = 'PLAYER';
         }
 
         if (! $sellerActor) {
             return $this->errorResponse($request, 'Venditore selezionato non trovato', 400);
         }
 
-        if ($sellerType === 'PLAYER' && $buyerActor instanceof Player && $sellerActor->id === $buyerActor->id) {
+        if ($resolvedSellerType === 'PLAYER' && $buyerActor instanceof Player && $sellerActor->id === $buyerActor->id) {
             return $this->errorResponse($request, 'Non puoi inviare una richiesta di acquisto a te stesso', 400);
         }
 
@@ -230,7 +252,10 @@ class BuySharesController extends Controller
                 'price' => $price,
                 'total_price' => $totalCost,
                 'sender_id' => $buyerActor->id,
+                'sender_type' => $buyerMorph,
                 'receiver_id' => $sellerActor->id,
+                'receiver_type' => $sellerMorph,
+                'holding_id' => ($buyerActor instanceof Holding) ? $buyerActor->id : null,
             ],
         ]);
 

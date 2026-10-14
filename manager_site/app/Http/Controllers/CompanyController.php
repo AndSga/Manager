@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Company;
 use App\Models\Player;
+use App\Models\Transaction;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
@@ -40,33 +41,45 @@ class CompanyController extends Controller
             ]);
         }
 
-        // 4. Prepare data for the cards
-        /** @var list<array{type: string, description: string, shares: int}> $shareMovements */
-        $shareMovements = [
-            ['type' => 'system_sell', 'description' => 'Sistema vende quote sul mercato', 'shares' => 50],
-            ['type' => 'system_gain', 'description' => 'Sistema acquista quote da riscatto', 'shares' => 20],
-        ];
-
-        $growthHistories = $companyRecord->growthHistories()
-            ->orderBy('turn_number', 'desc')
+        // 4. Prepare data for the cards strictly from database
+        // Retrieve last 5 movements from transactions where seller_type is null (sales by system) or buyer_type is null (purchasings by system)
+        $transactions = Transaction::where('company_id', $companyRecord->id)
+            ->where(function ($query) {
+                $query->whereNull('seller_type')
+                    ->orWhereNull('buyer_type');
+            })
+            ->orderByDesc('id')
             ->take(5)
             ->get();
 
-        /** @var list<string> $growthPercentages */
-        $growthPercentages = [];
-        if ($growthHistories->isNotEmpty()) {
-            foreach ($growthHistories as $history) {
-                $growthPercentages[] = $history->formatted_growth_percentage;
+        $shareMovements = [];
+        foreach ($transactions as $tx) {
+            if (is_null($tx->seller_type)) {
+                $shareMovements[] = [
+                    'type' => 'system_sell',
+                    'description' => 'Sistema vende quote sul mercato',
+                    'shares' => (int) $tx->shares_number,
+                ];
+            } elseif (is_null($tx->buyer_type)) {
+                $shareMovements[] = [
+                    'type' => 'system_gain',
+                    'description' => 'Sistema acquista quote da riscatto',
+                    'shares' => (int) $tx->shares_number,
+                ];
             }
-        } else {
-            $growthPercentages = ['+1.5%', '-0.5%', '+2.0%', '+0.8%', '+1.2%'];
         }
+
+        // Fetch last 5 growth percentages picked strictly from table company_growth_history
+        $growthHistories = $companyRecord->growthHistories()
+            ->orderByDesc('turn_number')
+            ->orderByDesc('id')
+            ->take(5)
+            ->get();
 
         return response()->view('companies.show', [
             'player' => $player,
             'company' => $companyRecord,
             'shareMovements' => $shareMovements,
-            'growthPercentages' => $growthPercentages,
             'growthHistories' => $growthHistories,
         ], 200, [
             'Content-Type' => 'text/html',

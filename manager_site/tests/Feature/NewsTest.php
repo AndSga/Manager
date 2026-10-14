@@ -322,4 +322,3 @@ test('only receiver and sender can see HOLDING_PARTNERSHIP notifications in news
     $resBystander->assertStatus(200);
     $resBystander->assertDontSee('Richiesta Partnership Holding Omega');
 });
-
