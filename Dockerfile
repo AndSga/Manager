@@ -1,57 +1,47 @@
 # syntax=docker/dockerfile:1
 
-# Comments are provided throughout this file to help you get started.
-# If you need more help, visit the Dockerfile reference guide at
-# https://docs.docker.com/go/dockerfile-reference/
+FROM php:8.5-cli
 
-# Want to help us make this template better? Share your feedback here: https://forms.gle/ybq9Krt8jtBL3iCk7
+# Install system dependencies and PostgreSQL/Laravel build libraries
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git \
+    curl \
+    unzip \
+    libpq-dev \
+    libzip-dev \
+    libicu-dev \
+    libonig-dev \
+    postgresql-client \
+    && docker-php-ext-install -j$(nproc) \
+        pdo \
+        pdo_pgsql \
+        pgsql \
+        bcmath \
+        intl \
+        pcntl \
+        zip \
+    && rm -rf /var/lib/apt/lists/*
 
-################################################################################
+# Install Composer (v2)
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
-# The example below uses the PHP Apache image as the foundation for running the app.
-# By specifying the "8.5.4-apache" tag, it will also use whatever happens to be the
-# most recent version of that tag when you build your Dockerfile.
-# If reproducibility is important, consider using a specific digest SHA, like
-# php@sha256:99cede493dfd88720b610eb8077c8688d3cca50003d76d1d539b0efc8cca72b4.
-FROM php:8.3-cli
-
-# Your PHP application may require additional PHP extensions to be installed
-# manually. For detailed instructions for installing extensions can be found, see
-# https://github.com/docker-library/docs/tree/master/php#how-to-install-more-php-extensions
-# The following code blocks provide examples that you can edit and use.
-#
-# Add core PHP extensions, see
-# https://github.com/docker-library/docs/tree/master/php#php-core-extensions
-# This example adds the apt packages for the 'gd' extension's dependencies and then
-# installs the 'gd' extension. For additional tips on running apt-get:
-# https://docs.docker.com/go/dockerfile-aptget-best-practices/
-# RUN apt-get update && apt-get install -y \
-#     libfreetype-dev \
-#     libjpeg62-turbo-dev \
-#     libpng-dev \
-# && rm -rf /var/lib/apt/lists/* \
-#     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-#     && docker-php-ext-install -j$(nproc) gd
-#
-# Add PECL extensions, see
-# https://github.com/docker-library/docs/tree/master/php#pecl-extensions
-# This example adds the 'redis' and 'xdebug' extensions.
-# RUN pecl install redis-5.3.7 \
-#    && pecl install xdebug-3.2.1 \
-#    && docker-php-ext-enable redis xdebug
-
-# Use the default production configuration for PHP runtime arguments, see
-# https://github.com/docker-library/docs/tree/master/php#configuration
-COPY --from=composer:latest /usr/bin/composer /usr/local/bin/composer
-
-# Switch to a non-privileged user (defined in the base image) that the app will run under.
-# See https://docs.docker.com/go/dockerfile-user-best-practices/
+# Install Laravel Installer globally so the `laravel` CLI command is directly available
+ENV COMPOSER_HOME=/usr/local/composer
+ENV COMPOSER_CACHE_DIR=/tmp/composer-cache
+ENV PATH="${COMPOSER_HOME}/vendor/bin:${PATH}"
+RUN composer global require laravel/installer --no-interaction
 
 WORKDIR /var/www/html
 
-RUN apt-get update && apt-get install -y git curl unzip \
-    && docker-php-ext-install -j$(nproc) pdo pdo_mysql
+# Install PHP dependencies first for better Docker layer caching
+COPY manager_site/composer.json manager_site/composer.lock ./
+RUN composer install --no-interaction --prefer-dist --no-scripts
+
+# Copy application source
+COPY manager_site/ ./
+RUN composer dump-autoload --optimize \
+    && chmod -R 775 storage bootstrap/cache
 
 EXPOSE 8000
 
-CMD ["php", "artisam", "serve", "--host=0.0.0.0", "--port=8000"]
+CMD ["sh", "-c", "([ -f .env ] || cp .env.example .env) && ([ -f vendor/autoload.php ] || composer install --no-interaction --prefer-dist) && (grep -q '^APP_KEY=base64:' .env || [ -n \"$APP_KEY\" ] || php artisan key:generate --force) && php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=8000"]
