@@ -47,8 +47,13 @@ class SharesMovementController extends Controller
         }
 
         // 2. Fetch companies, other players, and holdings
-        $companies = Company::orderBy('name')->get();
-        $otherPlayers = Player::where('id', '!=', $player->id)->orderBy('name')->get();
+        $gameId = $this->currentGameId($request, $player);
+        $companies = Company::query()->forGame($gameId)->orderBy('name')->get();
+        $otherPlayers = Player::query()
+            ->forGame($gameId)
+            ->where('id', '!=', $player->id)
+            ->orderBy('name')
+            ->get();
 
         // Player's holdings where they are partner
         $playerHoldings = $player->holdings()->withPivot(['capital_supplied', 'own_percentage'])->get();

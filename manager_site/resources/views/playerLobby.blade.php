@@ -207,6 +207,9 @@
     <script id="redirectScript">
         // Controllo periodico dello stato della partita.
         // Quando l'amministratore avvia la partita (status === 'RUNNING'), il giocatore viene reindirizzato alla dashboard.
+        // Se l'amministratore chiude la partita (status === 'FINISHED'), il giocatore vede il messaggio e va alla classifica finale.
+        let gameEndedRedirect = false;
+
         async function checkGameStatus() {
             try {
                 const response = await fetch('/lobby/status', {
@@ -214,6 +217,19 @@
                 });
                 if (!response.ok) return;
                 const data = await response.json();
+
+                if (data.status === 'FINISHED' && !gameEndedRedirect) {
+                    gameEndedRedirect = true;
+                    const waitingStatus = document.querySelector('.waiting-status');
+                    if (waitingStatus) {
+                        waitingStatus.innerHTML = '<span>Game ended</span>';
+                    }
+                    setTimeout(() => {
+                        window.location.href = '/finalRank?source=player';
+                    }, 2000);
+                    return;
+                }
+
                 if (data.status === 'RUNNING') {
                     window.location.href = '/dashboard';
                 }

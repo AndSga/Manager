@@ -62,6 +62,7 @@
 **Attributes:**
 
 * id - pk
+* game_id - FK to 'games', nullable, cascade on delete
 * name - varchar, not null, max 30, min 3
 * ticker - varchar, not null, max 20, min 1
 * description - text, not null

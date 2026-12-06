@@ -3,9 +3,11 @@
 namespace App\Models;
 
 use Database\Factories\CompanyFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
@@ -18,6 +20,7 @@ use Illuminate\Support\Carbon;
  * Database Attributes:
  *
  * @property int $id
+ * @property int|null $game_id
  * @property string $name
  * @property string $ticker
  * @property string $description
@@ -33,6 +36,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  *
  * Relationships:
+ * @property Game|null $game
  * @property Model|null $owner
  * @property Collection<int, CompanyShare> $companyShares
  * @property Collection<int, CompanyGrowthHistory> $growthHistories
@@ -56,6 +60,7 @@ class Company extends Model
      * @var list<string>
      */
     protected $fillable = [
+        'game_id',
         'name',
         'ticker',
         'description',
@@ -93,6 +98,7 @@ class Company extends Model
     protected function casts(): array
     {
         return [
+            'game_id' => 'integer',
             'total_shares' => 'integer',
             'shares_value' => 'decimal:2',
             'rent' => 'decimal:2',
@@ -101,6 +107,33 @@ class Company extends Model
             'owner_id' => 'integer',
             'available_system_shares' => 'integer',
         ];
+    }
+
+    /**
+     * Game this company belongs to.
+     *
+     * @return BelongsTo<Game, $this>
+     */
+    public function game(): BelongsTo
+    {
+        return $this->belongsTo(Game::class);
+    }
+
+    /**
+     * Scope the query to the companies belonging to the given game.
+     *
+     * A null game id targets the legacy/global companies (no game assigned).
+     *
+     * @param  Builder<Company>  $query
+     * @return Builder<Company>
+     */
+    public function scopeForGame(Builder $query, ?int $gameId): Builder
+    {
+        if ($gameId === null) {
+            return $query->whereNull('game_id');
+        }
+
+        return $query->where('game_id', $gameId);
     }
 
     /**

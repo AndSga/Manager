@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\GameFactory;
+use Database\Seeders\CompanySeeder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -20,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property Collection<int, Player> $players
  * @property Collection<int, Holding> $holdings
+ * @property Collection<int, Company> $companies
  * @property Collection<int, GameEvent> $gameEvents
  * @property Collection<int, Notification> $notifications
  * @property Collection<int, Transaction> $transactions
@@ -59,6 +61,16 @@ class Game extends Model
     }
 
     /**
+     * Seed the per-game company rows as soon as a new game is created.
+     */
+    protected static function booted(): void
+    {
+        static::created(function (Game $game) {
+            CompanySeeder::seedForGame($game);
+        });
+    }
+
+    /**
      * @return HasMany<Player, $this>
      */
     public function players(): HasMany
@@ -80,6 +92,16 @@ class Game extends Model
     public function gameEvents(): HasMany
     {
         return $this->hasMany(GameEvent::class);
+    }
+
+    /**
+     * Companies belonging to this game (one copy per game).
+     *
+     * @return HasMany<Company, $this>
+     */
+    public function companies(): HasMany
+    {
+        return $this->hasMany(Company::class);
     }
 
     /**

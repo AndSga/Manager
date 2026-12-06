@@ -45,7 +45,10 @@ class DashboardController extends Controller
         ];
 
         // 2. Market preview: top company with highest share value and growth percentage
-        $topCompany = Company::orderByDesc('shares_value')->first();
+        $topCompany = Company::query()
+            ->forGame($this->currentGameId($request, $player))
+            ->orderByDesc('shares_value')
+            ->first();
         $formattedGrowth = '+0,0%';
 
         $marketPreview = [

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\PlayerFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -94,6 +95,21 @@ class Player extends Model
     public function game(): BelongsTo
     {
         return $this->belongsTo(Game::class);
+    }
+
+    /**
+     * Scope the query to players belonging to the given game.
+     *
+     * @param  Builder<Player>  $query
+     * @return Builder<Player>
+     */
+    public function scopeForGame(Builder $query, ?int $gameId): Builder
+    {
+        if ($gameId === null) {
+            return $query->whereNull('game_id');
+        }
+
+        return $query->where('game_id', $gameId);
     }
 
     /**

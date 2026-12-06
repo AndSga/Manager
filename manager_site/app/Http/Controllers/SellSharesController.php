@@ -83,9 +83,12 @@ class SellSharesController extends Controller
             $sellerActor = $holding;
         }
 
-        // 3. Parse and validate company
+        // 3. Parse and validate company (must belong to the current game)
         $companyId = $request->input('company_id') ?? $request->input('sell_company_id');
-        $company = is_numeric($companyId) ? Company::find((int) $companyId) : null;
+        $company = $this->findCompanyForGame(
+            $this->currentGameId($request, $activePlayer),
+            $companyId
+        );
 
         if (! $company instanceof Company) {
             return $this->errorResponse($request, 'Azienda non trovata', 400);
@@ -150,7 +153,7 @@ class SellSharesController extends Controller
 
                 // Log transaction
                 if (Schema::hasTable('transactions')) {
-                    $gameId = $sellerActor->game_id ?? Game::first()?->id;
+                    $gameId = $company->game_id ?? $sellerActor->game_id ?? Game::first()?->id;
                     if ($gameId) {
                         Transaction::create([
                             'game_id' => $gameId,

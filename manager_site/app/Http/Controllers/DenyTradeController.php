@@ -54,6 +54,16 @@ class DenyTradeController extends Controller
             return $this->notFoundResponse($request, 'Notifica non trovata');
         }
 
+        $gameId = $this->currentGameId($request, $activePlayer);
+
+        if (
+            $gameId !== null
+            && $notification->game_id !== null
+            && (int) $notification->game_id !== $gameId
+        ) {
+            return $this->notFoundResponse($request, 'Notifica non trovata');
+        }
+
         // If this is a HOLDING_PARTNERSHIP notification, delegate to HoldingPartnershipController
         if ($notification->type === Notification::TYPE_HOLDING_PARTNERSHIP) {
             return app(HoldingPartnershipController::class)->deny($request);
@@ -75,7 +85,7 @@ class DenyTradeController extends Controller
         $details = is_array($notification->details) ? $notification->details : [];
         $companyId = (int) ($details['company_id'] ?? 0);
         $quantity = (int) ($details['quantity'] ?? $details['shares'] ?? 0);
-        $company = Company::find($companyId);
+        $company = $this->findCompanyForGame($notification->game_id, $companyId);
         $companyName = $company ? $company->name : "Azienda #{$companyId}";
 
         $buyer = $notification->sender;

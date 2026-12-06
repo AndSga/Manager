@@ -32,8 +32,11 @@ class CompanyController extends Controller
             ]);
         }
 
-        // 3. Verify that the company page exists
-        $companyRecord = Company::find((int) $company);
+        // 3. Verify that the company page exists and belongs to the current game
+        $companyRecord = $this->findCompanyForGame(
+            $this->currentGameId($request, $player),
+            $company
+        );
 
         if (! $companyRecord instanceof Company) {
             return response('Page not found', 404, [

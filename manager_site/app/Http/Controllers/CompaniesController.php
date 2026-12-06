@@ -23,7 +23,10 @@ class CompaniesController extends Controller
             ]);
         }
 
-        $companies = Company::orderBy('id')->get();
+        $companies = Company::query()
+            ->forGame($this->currentGameId($request, $player))
+            ->orderBy('id')
+            ->get();
 
         return response()->view('companies.index', [
             'player' => $player,
@@ -43,6 +46,14 @@ class CompaniesController extends Controller
         if (! $player instanceof Player) {
             return response('Giocatore non autenticato o non selezionato', 401, [
                 'Location' => '/',
+            ]);
+        }
+
+        $gameId = $this->currentGameId($request, $player);
+
+        if ($gameId !== null && $company->game_id !== null && (int) $company->game_id !== $gameId) {
+            return response('Page not found', 404, [
+                'Location' => '/CompaniesDashboard',
             ]);
         }
 

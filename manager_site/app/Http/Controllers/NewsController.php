@@ -71,11 +71,12 @@ class NewsController extends Controller
             ]);
         }
 
-        // 2. Extract news events (game_events table & mock events)
-        $events = $this->fetchEvents();
+        // 2. Extract news events (game_events table & mock events) for current game
+        $gameId = $this->currentGameId($request, $activePlayer);
+        $events = $this->fetchEvents($gameId);
 
-        // 3. Extract notifications filtered for active player
-        $notifications = $this->fetchNotificationsForPlayer($activePlayer);
+        // 3. Extract notifications filtered for active player and current game
+        $notifications = $this->fetchNotificationsForPlayer($activePlayer, $gameId);
 
         // 4. Combine into a unified feed of news items
         $feed = array_merge($events, $notifications);
@@ -143,15 +144,22 @@ class NewsController extends Controller
     /**
      * Fetch news events from game_events and events tables, plus mock events.
      *
+     * Game events are scoped to the game currently being played; when no game
+     * context exists only legacy events (game_id null) are returned.
+     *
      * @return list<array<string, mixed>>
      */
-    protected function fetchEvents(): array
+    protected function fetchEvents(?int $gameId = null): array
     {
         $result = [];
 
         // 1. Fetch from game_events table if present
         if (Schema::hasTable('game_events')) {
-            $gameEvents = GameEvent::orderBy('id', 'desc')->get();
+            $gameEvents = GameEvent::query()
+                ->when($gameId === null, fn ($query) => $query->whereNull('game_id'))
+                ->when($gameId !== null, fn ($query) => $query->where('game_id', $gameId))
+                ->orderBy('id', 'desc')
+                ->get();
             foreach ($gameEvents as $ev) {
                 $date = $ev->created_at ? $ev->created_at->format('d/m/Y H:i') : now()->format('d/m/Y H:i');
                 $result[] = [
@@ -214,7 +222,7 @@ class NewsController extends Controller
      *
      * @return list<array<string, mixed>>
      */
-    protected function fetchNotificationsForPlayer(Player $player): array
+    protected function fetchNotificationsForPlayer(Player $player, ?int $gameId = null): array
     {
         if (! Schema::hasTable('notifications')) {
             return [];
@@ -222,9 +230,11 @@ class NewsController extends Controller
 
         $holdingIds = $player->holdings()->pluck('holdings.id')->all();
 
-        // Query notifications filtered by status PENDING (only pending notifications are shown with action buttons)
+        // Query notifications filtered by status PENDING and current game
         $query = Notification::query()
             ->where('status', Notification::STATUS_PENDING)
+            ->when($gameId === null, fn ($builder) => $builder->whereNull('game_id'))
+            ->when($gameId !== null, fn ($builder) => $builder->where('game_id', $gameId))
             ->with(['sender', 'receiver']);
 
         $notifications = $query->orderBy('id', 'desc')->get();

@@ -179,6 +179,24 @@ Queste impostazioni saranno valide sia per le vendite sia per gli acquisti.
   - invieranno una proposta di vendita
   - il venditore risponderà alla notifica
 
+## REQ-F11 - Correzione News e Notifiche
+
+**Descrizione:** Implementare che per le News (game_events) e le Notifiche (notifications) ci sia il controllo sulla partita.
+
+**Informazioni di visualizzazione:**
+
+- Nelle News, quando vengono estratte per essere rappresentate nella dashboard dei giocatori bisogna filtrare anche con la clausola "WHERE" usando il game_id della partita in corso.
+- Nelle Notifications, quando vengono estratte per essere mostrate ai giocatori bisogna che siano filtrate integrando la condizione "game_id" che indichi la partita attuale.
+
+## REQ-F12 - Correzione Mercato
+
+**Descrizione:** Implementare meccanismo per la compravendita delle azioni senza intaccare la tabella originale "Companies".
+
+**Informazioni di visualizzazione:**
+
+Inserire un campo game_id nella tabella "companies". Per ogni nuova partita verranno inserite le 30 aziende con il valore di game_id relativo alla partita in corso. Alla cancellazione della riga di games, verranno cancellate le righe di companies, che avranno lo stesso valore di game_id.
+Implementare anche il meccanismo con cui ad ogni avvio di partita, la tabella "companies" viene popolata con altre righe corrispondenti alle aziende e che abbiano il valore di game_id uguale al valore id della partita appena creata.
+
 ## TO DO
 
 - Definire che le notifiche create dalla sezione delle operazioni devono essere conservate nel database nella tabella notifications

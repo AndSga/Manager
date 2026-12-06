@@ -25,6 +25,7 @@ class CompanyFactory extends Factory
     public function definition(): array
     {
         return [
+            'game_id' => null,
             'name' => fake()->company(),
             'ticker' => strtoupper(fake()->unique()->lexify('????')),
             'description' => fake()->sentence(),

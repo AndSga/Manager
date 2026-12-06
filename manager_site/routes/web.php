@@ -31,6 +31,7 @@ Route::post('/registration', [RegistrationController::class, 'register'])->name(
 
 Route::get('/lobby', [LobbyController::class, 'index'])->name('lobby');
 Route::post('/lobby/start', [LobbyController::class, 'start'])->name('lobby.start');
+Route::post('/lobby/end', [LobbyController::class, 'end'])->name('lobby.end');
 Route::get('/lobby/status', [LobbyController::class, 'status'])->name('lobby.status');
 
 Route::get('/playerLobby', [PlayerLobbyController::class, 'index'])->name('playerLobby');
@@ -75,6 +76,8 @@ Route::post('/notifications/{notification}/decline', function (Request $request,
 })->name('notifications.decline');
 
 Route::get('/ranking/{param?}', [RankingController::class, 'index'])->name('ranking');
+
+Route::get('/finalRank', [RankingController::class, 'finalRank'])->name('finalRank');
 
 Route::get('/operations', [SharesMovementController::class, 'create'])->name('operations');
 Route::post('/operations/buying', [BuySharesController::class, 'buy'])->name('operations.buying');

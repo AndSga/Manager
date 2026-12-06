@@ -73,18 +73,60 @@ class RankingController extends Controller
             }
         }
 
-        // 4. Fetch all players with company shares and calculate ranking based on total assets
-        $players = Player::with(['companyShares.company'])->get();
-
-        if ($players->isEmpty()) {
+        // 4. Ensure there is at least one registered player
+        if (! Player::query()->exists()) {
             return response('Ranking not found', 404, [
                 'Location' => '/dashboard',
             ]);
         }
 
+        $rankingData = $this->buildRanking($activePlayer);
+
+        return view('ranking', [
+            'activePlayer' => $activePlayer,
+            'ranking' => $rankingData['ranking'],
+            'currentTurn' => $rankingData['currentTurn'],
+            'totalPlayers' => $rankingData['totalPlayers'],
+        ]);
+    }
+
+    /**
+     * Display the final ranking page shown when the game is ended.
+     *
+     * The source differentiates where the "Quit" button sends the user:
+     * - mainPage (host): back to /lobby
+     * - player pages: back to home /
+     */
+    public function finalRank(Request $request): View
+    {
+        $activePlayer = $this->resolveActivePlayer($request);
+        $source = $request->query('source') === 'mainPage' ? 'mainPage' : 'player';
+
+        $rankingData = $this->buildRanking($activePlayer);
+
+        return view('final_rank', [
+            'activePlayer' => $activePlayer,
+            'ranking' => $rankingData['ranking'],
+            'currentTurn' => $rankingData['currentTurn'],
+            'totalPlayers' => $rankingData['totalPlayers'],
+            'source' => $source,
+            'quitUrl' => $source === 'mainPage' ? '/lobby' : '/',
+        ]);
+    }
+
+    /**
+     * Build the ranking rows shared by the live ranking and the final ranking.
+     *
+     * @return array{ranking: list<array{position: int, id: int, name: string, capital: float, formatted_capital: string, total_shares: int, is_active_player: bool}>, currentTurn: int, totalPlayers: int}
+     */
+    protected function buildRanking(?Player $activePlayer = null): array
+    {
+        // Fetch all players with company shares and calculate ranking based on total assets.
+        $players = Player::with(['companyShares.company'])->get();
+
         // Current turn resolution
         $currentTurn = 1;
-        if ($activePlayer->game instanceof Game) {
+        if ($activePlayer instanceof Player && $activePlayer->game instanceof Game) {
             $currentTurn = $activePlayer->game->current_turn;
         } else {
             $firstGame = Game::first();
@@ -105,7 +147,7 @@ class RankingController extends Controller
                 'formatted_capital' => '€'.number_format($player->capital, 0, ',', '.'),
                 'total_shares' => $totalShares,
                 'total_assets' => $totalAssets,
-                'is_active_player' => ($player->id === $activePlayer->id),
+                'is_active_player' => $activePlayer instanceof Player && $player->id === $activePlayer->id,
             ];
         });
 
@@ -138,12 +180,11 @@ class RankingController extends Controller
             ];
         }
 
-        return view('ranking', [
-            'activePlayer' => $activePlayer,
+        return [
             'ranking' => $ranking,
             'currentTurn' => $currentTurn,
             'totalPlayers' => count($ranking),
-        ]);
+        ];
     }
 
     /**

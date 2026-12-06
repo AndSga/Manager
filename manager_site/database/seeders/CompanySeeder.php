@@ -3,17 +3,39 @@
 namespace Database\Seeders;
 
 use App\Models\Company;
+use App\Models\Game;
 use Illuminate\Database\Seeder;
 
 class CompanySeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Run the global database seeds (companies not tied to a specific game).
      */
     public function run(): void
     {
-        /** @var list<array{name: string, ticker: string, description: string, shares_value: int|float, rent: int|float, risk: int, inactive_penalty: float}> $companies */
-        $companies = [
+        self::seedCompanies(null);
+    }
+
+    /**
+     * Populate the 30 companies for a newly created/started game.
+     */
+    public static function seedForGame(int|Game $game): void
+    {
+        $gameId = $game instanceof Game ? (int) $game->id : (int) $game;
+
+        if ($gameId > 0) {
+            self::seedCompanies($gameId);
+        }
+    }
+
+    /**
+     * Base definitions of the 30 companies.
+     *
+     * @return list<array{name: string, ticker: string, description: string, shares_value: int|float, rent: int|float, risk: int, inactive_penalty: float}>
+     */
+    public static function companyDefinitions(): array
+    {
+        return [
             [
                 'name' => 'Apple',
                 'ticker' => 'AAPL',
@@ -285,22 +307,43 @@ class CompanySeeder extends Seeder
                 'inactive_penalty' => 1.0,
             ],
         ];
+    }
 
-        foreach ($companies as $data) {
-            Company::updateOrCreate(
-                ['ticker' => $data['ticker']],
-                [
-                    'name' => $data['name'],
-                    'description' => $data['description'],
-                    'total_shares' => 1000,
-                    'shares_value' => $data['shares_value'],
-                    'rent' => $data['rent'],
-                    'inactive_penalty' => $data['inactive_penalty'],
-                    'risk' => $data['risk'],
-                    'owner_id' => null,
-                    'owner_type' => null,
-                    'available_system_shares' => 1000,
-                ]
+    /**
+     * Insert/update the company rows for the given game.
+     *
+     * A null game id targets the legacy/global rows. For a specific game the
+     * rows are only created once, so restarting a game does not reset the
+     * market state.
+     */
+    protected static function seedCompanies(?int $gameId): void
+    {
+        foreach (self::companyDefinitions() as $data) {
+            $values = [
+                'name' => $data['name'],
+                'description' => $data['description'],
+                'total_shares' => 1000,
+                'shares_value' => $data['shares_value'],
+                'rent' => $data['rent'],
+                'inactive_penalty' => $data['inactive_penalty'],
+                'risk' => $data['risk'],
+                'owner_id' => null,
+                'owner_type' => null,
+                'available_system_shares' => 1000,
+            ];
+
+            if ($gameId === null) {
+                Company::updateOrCreate(
+                    ['game_id' => null, 'ticker' => $data['ticker']],
+                    $values
+                );
+
+                continue;
+            }
+
+            Company::firstOrCreate(
+                ['game_id' => $gameId, 'ticker' => $data['ticker']],
+                $values
             );
         }
     }

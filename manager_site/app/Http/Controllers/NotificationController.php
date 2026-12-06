@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Company;
 use App\Models\CompanyShare;
 use App\Models\Game;
 use App\Models\GameEvent;
@@ -42,10 +41,13 @@ class NotificationController extends Controller
         }
 
         $holdingIds = $player->holdings()->pluck('holdings.id')->all();
+        $gameId = $this->currentGameId($request, $player);
 
-        // 1. Fetch only pending notifications
+        // 1. Fetch only pending notifications for the current game
         $pendingNotifications = Notification::query()
             ->where('status', Notification::STATUS_PENDING)
+            ->when($gameId === null, fn ($query) => $query->whereNull('game_id'))
+            ->when($gameId !== null, fn ($query) => $query->where('game_id', $gameId))
             ->with(['sender', 'receiver'])
             ->orderBy('id', 'desc')
             ->get();
@@ -111,10 +113,13 @@ class NotificationController extends Controller
         }
 
         $holdingIds = $player->holdings()->pluck('holdings.id')->all();
+        $gameId = $this->currentGameId($request, $player);
 
-        // Query only notifications in PENDING status
+        // Query only notifications in PENDING status for the current game
         $pending = Notification::query()
             ->where('status', Notification::STATUS_PENDING)
+            ->when($gameId === null, fn ($query) => $query->whereNull('game_id'))
+            ->when($gameId !== null, fn ($query) => $query->where('game_id', $gameId))
             ->with(['sender', 'receiver'])
             ->orderBy('id', 'desc')
             ->get();
@@ -168,6 +173,16 @@ class NotificationController extends Controller
             return response()->json(['message' => 'Player not registered'], 401);
         }
 
+        $gameId = $this->currentGameId($request, $player);
+
+        if (
+            $gameId !== null
+            && $notification->game_id !== null
+            && (int) $notification->game_id !== $gameId
+        ) {
+            return response()->json(['message' => 'Notifica non trovata'], 404);
+        }
+
         // Authorization check for visibility
         if ($notification->type === Notification::TYPE_BUY_REQUEST || $notification->type === Notification::TYPE_HOLDING_PARTNERSHIP) {
             $holdingIds = $player->holdings()->pluck('holdings.id')->all();
@@ -219,6 +234,18 @@ class NotificationController extends Controller
             }
 
             return response('Player not registered', 401, ['Location' => '/']);
+        }
+
+        $gameId = $this->currentGameId($request, $player);
+
+        if (
+            $gameId !== null
+            && $notification->game_id !== null
+            && (int) $notification->game_id !== $gameId
+        ) {
+            return $request->wantsJson()
+                ? response()->json(['message' => 'Notifica non trovata'], 404)
+                : response('Notifica non trovata', 404);
         }
 
         // Verify status is PENDING
@@ -402,7 +429,7 @@ class NotificationController extends Controller
 
             // 6. Record GameEvent
             if (Schema::hasTable('game_events')) {
-                $company = Company::find($companyId);
+                $company = $this->findCompanyForGame($notification->game_id, $companyId);
                 $companyName = $company ? $company->name : "Azienda #{$companyId}";
 
                 GameEvent::create([

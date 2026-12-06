@@ -61,6 +61,16 @@ class AcceptTradeController extends Controller
             return $this->notFoundResponse($request, 'Notifica non trovata');
         }
 
+        $gameId = $this->currentGameId($request, $activePlayer);
+
+        if (
+            $gameId !== null
+            && $notification->game_id !== null
+            && (int) $notification->game_id !== $gameId
+        ) {
+            return $this->notFoundResponse($request, 'Notifica non trovata');
+        }
+
         // If this is a HOLDING_PARTNERSHIP notification, delegate to HoldingPartnershipController
         if ($notification->type === Notification::TYPE_HOLDING_PARTNERSHIP) {
             return app(HoldingPartnershipController::class)->accept($request);
@@ -83,7 +93,7 @@ class AcceptTradeController extends Controller
         $price = (float) ($details['price'] ?? $details['price_per_share'] ?? 0);
         $totalCost = $quantity * $price;
 
-        $company = Company::find($companyId);
+        $company = $this->findCompanyForGame($notification->game_id, $companyId);
         if (! $company instanceof Company || $quantity <= 0) {
             return $this->errorResponse($request, 'Dettagli della notifica incompleti o non validi per la transazione', 400);
         }

@@ -86,16 +86,91 @@
             border-radius: 50%;
             background-color: var(--accent-green);
         }
+
+        .badge-finished {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(239, 68, 68, 0.15);
+            color: #f87171;
+            border: 1px solid #ef4444;
+            padding: 0.5rem 1.25rem;
+            border-radius: 9999px;
+            font-weight: 600;
+        }
+
+        .badge-finished .status-dot {
+            background-color: #ef4444;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: center;
+            margin-top: 2rem;
+        }
+
+        .btn-end {
+            background: linear-gradient(135deg, #ef4444 0%, #991b1b 100%);
+            color: #ffffff;
+            border: none;
+            padding: 1rem 3rem;
+            font-size: 1.15rem;
+            font-weight: 700;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            box-shadow: 0 10px 25px -5px rgba(239, 68, 68, 0.4);
+            transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+        }
+
+        .btn-end:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 30px -5px rgba(239, 68, 68, 0.5);
+        }
+
+        .btn-end:active {
+            transform: scale(0.98);
+        }
+
+        .btn-end:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
     </style>
 </head>
 <body>
+    @php
+        $gameStatus = $game?->status ?? 'RUNNING';
+        $isFinished = $gameStatus === 'FINISHED';
+    @endphp
+
     <div class="container">
         <h1>Manager Live</h1>
-        <p>Partita avviata con successo sullo schermo principale!</p>
-        <div class="badge-running">
-            <span class="status-dot"></span>
-            <span>Partita in corso (Turno {{ $game->current_turn ?? 1 }})</span>
-        </div>
+
+        @if ($isFinished)
+            <p>La partita è terminata. I risultati finali sono stati registrati.</p>
+            <div class="badge-finished">
+                <span class="status-dot"></span>
+                <span>Partita terminata (Turno {{ $game?->current_turn ?? 1 }})</span>
+            </div>
+            <div class="actions">
+                <button type="button" class="btn-end" disabled>End Game</button>
+            </div>
+        @else
+            <p>Partita avviata con successo sullo schermo principale!</p>
+            <div class="badge-running">
+                <span class="status-dot"></span>
+                <span>Partita in corso (Turno {{ $game?->current_turn ?? 1 }})</span>
+            </div>
+            <div class="actions">
+                <form action="{{ route('lobby.end') }}" method="POST" onsubmit="return confirm('Terminare definitivamente la partita? Questa operazione chiude il gioco per tutti i giocatori.');">
+                    @csrf
+                    <input type="hidden" name="game_id" value="{{ $game?->id }}">
+                    <button type="submit" id="endBtn" class="btn-end">End Game</button>
+                </form>
+            </div>
+        @endif
     </div>
 </body>
 </html>
