@@ -53,6 +53,16 @@ class ProposalController extends Controller
             return $this->notFoundResponse($request, 'Notifica non trovata');
         }
 
+        $gameId = $this->currentGameId($request, $activePlayer);
+
+        if (
+            $gameId !== null
+            && $notification->game_id !== null
+            && (int) $notification->game_id !== $gameId
+        ) {
+            return $this->notFoundResponse($request, 'Notifica non trovata');
+        }
+
         // 3. Extract information of the SELL_PROPOSAL from the notification
         $details = is_array($notification->details) ? $notification->details : [];
 

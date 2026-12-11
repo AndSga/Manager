@@ -196,6 +196,16 @@ class HoldingPartnershipController extends Controller
             return $this->notFoundResponse($request, 'Notifica non trovata');
         }
 
+        $gameId = $this->currentGameId($request, $activePlayer);
+
+        if (
+            $gameId !== null
+            && $notification->game_id !== null
+            && (int) $notification->game_id !== $gameId
+        ) {
+            return $this->notFoundResponse($request, 'Notifica non trovata');
+        }
+
         // 3. Verify status
         if ($notification->status !== Notification::STATUS_PENDING) {
             return $this->errorResponse($request, 'La notifica non è in attesa (stato: '.$notification->status.')', 400);

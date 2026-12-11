@@ -143,7 +143,7 @@ class AcceptTradeController extends Controller
             $notification->update(['status' => Notification::STATUS_ACCEPTED]);
 
             // Create Transaction instance
-            $gameId = $notification->game_id ?? $buyer->game_id ?? $seller->game_id ?? Game::first()?->id;
+            $gameId = $notification->game_id ?? $buyer->game_id ?? $seller->game_id ?? $this->currentGameId($request, $activePlayer);
 
             $transaction = Transaction::create([
                 'game_id' => $gameId,

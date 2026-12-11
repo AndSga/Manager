@@ -442,7 +442,7 @@ class NotificationController extends Controller
 
             // 7. Record Transaction
             if (Schema::hasTable('transactions')) {
-                $gameId = $notification->game_id ?? $buyer->game_id ?? $seller->game_id ?? Game::first()?->id;
+                $gameId = $notification->game_id ?? $buyer->game_id ?? $seller->game_id ?? $this->currentGameId($request, $player);
                 if ($gameId) {
                     $pricePerShare = $quantity > 0 ? ($totalCost / $quantity) : (float) ($company->shares_value ?? 0);
                     Transaction::create([

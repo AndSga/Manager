@@ -158,7 +158,7 @@ class BuySharesController extends Controller
 
                 // Log transaction
                 if (Schema::hasTable('transactions')) {
-                    $gameId = $company->game_id ?? $buyerActor->game_id ?? Game::first()?->id;
+                    $gameId = $company->game_id ?? $buyerActor->game_id ?? $this->currentGameId($request, $activePlayer);
                     if ($gameId) {
                         Transaction::create([
                             'game_id' => $gameId,

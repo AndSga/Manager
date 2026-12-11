@@ -176,8 +176,9 @@ class NewsController extends Controller
             }
         }
 
-        // 2. Fetch from legacy events table if present
-        if (Schema::hasTable('events')) {
+        // 2. Fetch from legacy events table if present.
+        // Legacy rows have no game_id, so only expose them when there is no active game context.
+        if ($gameId === null && Schema::hasTable('events')) {
             $dbRows = DB::table('events')->orderBy('id', 'desc')->get();
             foreach ($dbRows as $row) {
                 $rowArray = (array) $row;
