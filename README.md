@@ -41,18 +41,15 @@ Host Machine (Local Network)
 
 The repository includes the full functional specification and API contract:
 
-* `openAPI.yaml` — OpenAPI 3.0 specification covering lobby lifecycle, market orders (`/operations/buying`, `/operations/selling`), Holding creation, and notification workflows (`/news/accept`, `/news/deny`).
+* `docs/openAPI.yaml` — OpenAPI 3.0 specification covering lobby lifecycle, market orders (`/operations/buying`, `/operations/selling`), Holding creation, and notification workflows (`/news/accept`, `/news/deny`).
 * `docs/PRD.md` — Product Requirements Document detailing user roles, turn phases, consistency rules, and offline-first local network deployment.
 * `docs/Requirements.md` — Detailed functional requirements, database isolation rules (`game_id`), and partner authorization logic.
 * `docs/Manager_Live_Regolamento_v2.0.md` — Complete game ruleset, mathematical formulas for price impact, minigame position coefficients, and baseline company parameters.
 
 ---
 
-## Implementation Roadmap
+## Local Environment Setup (Docker)
 
-* [x] **Game Ruleset & Mathematical Model** (Market pricing formulas, Holding equity rules, minigame reward distribution)
-* [x] **REST API Specification (`openAPI.yaml`)** & Functional Requirements
-* [x] **Core Backend & Match Isolation (`game_id`)** (Lobby registration, player initialization, market cloning, and trade validation)
-* [ ] **Notification & Holding Governance Persistence** (Persisting operation notifications in DB and finalizing `players_history` archival upon match completion)
-* [ ] **Local LLM & RAG Integration** (JSON-validated market event narration and owner idea evaluation)
-* [ ] **UI Polish & Playtest Balancing** (Mobile UX refinements and 9–15 player stress testing)
+The repository includes a `Dockerfile` and `compose.yaml` to spin up the local backend and database services quickly.
+
+> **Note on Containerization:** The Docker setup included in this repository is an experimental local-development configuration created as a hands-on learning exercise to explore container orchestration. It is intentionally kept minimal and is not intended as a production-hardened deployment.
