@@ -11,6 +11,7 @@ use App\Models\HoldingMember;
 use App\Models\Notification;
 use App\Models\Player;
 use App\Models\Transaction;
+use App\Services\MarketPriceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -131,7 +132,7 @@ class SellSharesController extends Controller
             $pricePerShare = (float) $company->shares_value;
             $totalProceeds = $quantity * $pricePerShare;
 
-            DB::transaction(function () use ($sellerActor, $company, $sellerShare, $quantity, $totalProceeds, $pricePerShare) {
+            DB::transaction(function () use ($sellerActor, $company, $sellerShare, $quantity, $totalProceeds, $pricePerShare, $request, $activePlayer) {
                 // Deduct shares from seller
                 $sellerShare->decrement('quantity', $quantity);
 
@@ -168,6 +169,8 @@ class SellSharesController extends Controller
                         ]);
                     }
                 }
+
+                app(MarketPriceService::class)->applySystemTrade($company, $quantity, systemIsSeller: false);
             });
 
             $redirectUrl = $this->resolveRedirectUrl($request, $activePlayer);

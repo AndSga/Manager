@@ -11,6 +11,7 @@ use App\Models\HoldingMember;
 use App\Models\Notification;
 use App\Models\Player;
 use App\Models\Transaction;
+use App\Services\MarketPriceService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -124,7 +125,7 @@ class BuySharesController extends Controller
             }
 
             // Execute transaction
-            DB::transaction(function () use ($buyerActor, $company, $quantity, $totalCost) {
+            DB::transaction(function () use ($buyerActor, $company, $quantity, $totalCost, $request, $activePlayer) {
                 // Deduct capital
                 $buyerActor->decrement('capital', $totalCost);
 
@@ -173,6 +174,8 @@ class BuySharesController extends Controller
                         ]);
                     }
                 }
+
+                app(MarketPriceService::class)->applySystemTrade($company, $quantity, systemIsSeller: true);
             });
 
             $redirectUrl = $this->resolveRedirectUrl($request, $activePlayer);

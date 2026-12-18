@@ -1,206 +1,343 @@
-# Manager Live - Site/Backend Inspection (2026-12-05)
+# Manager Live - Site/Backend Inspection (2026-12-18)
 
 ## Scope inspected
 
-Specs reviewed:
-- `specs/PRD.md`
-- `specs/Requirements.md`
-- `specs/Manager_Live_Regolamento_v2.0.md`
+Documentation reviewed:
+- `docs/PRD.md`
+- `docs/Requirements.md`
+- `docs/Manager_Live_Regolamento_v2.0.md`
+- `docs/openAPI.yaml`
+
+Additional specifications reviewed:
 - `specs/db.md`
 - `specs/database.md`
-- `specs/openAPI.yaml`
 - `specs/prompts_manager.md`
 
-Code reviewed (Laravel app in `manager_site/`): routes, migrations, models, controllers, seeders, views, Docker/compose, tests.
+Implementation reviewed:
+- Laravel routes, controllers, models, migrations, factories and seeders
+- Blade views and public assets
+- Dockerfile and compose configuration
+- Feature and unit tests
+- README and application configuration
+
+The earlier report incorrectly stated that the detailed documents were missing. They are present under `docs/`; this report supersedes the previous version.
 
 ## Short answer
 
-The site is not frontend-only: it already has a real Laravel backend with migrations, models, controllers and persistence. However, it is mostly a **CRUD/notification backend for the current player-facing screens**, not the full game backend described in the specs.
+The project is an incomplete but substantial MVP implementation. It has working read flows and partial CRUD/persistence for lobby, registration, dashboard, market, portfolio, holdings, news, ranking and basic trading.
 
-What exists works for a small vertical slice (registration/lobby/dashboard/market/portfolio/holdings/news/ranking + basic buy/sell + notifications). What is missing is the actual **game engine and conductor backend**: turn/phase orchestration, market price mechanics, ownership/control, rents/events/minigames/AI, NOVA, security/authorization, realtime game state, and a complete API contract.
+The implementation does not yet satisfy the authoritative game backend described by the PRD and ruleset:
+- No conductor dashboard or role-validated conductor controls
+- No complete turn/phase engine
+- No authoritative market-price or ownership engine
+- No rents, inactivity penalties, owner ideas/AI, NOVA, minigame engine or player-history archive
+- No versioned API contract
+- No WebSocket/SSE/Reverb realtime state
+- No complete authentication, game membership or route authorization
+- Existing economic mutations need locking, idempotency and stronger atomicity
 
----
+## 1. Implemented areas
 
-## 1. What already exists
+### Persistence
 
-### Data / persistence
-- Migrations and Eloquent models for: `games`, `players`, `holdings`, `holding_members`, `companies`, `company_shares`, `company_growth_history`, `game_events`, `notifications`, `transactions`.
-- `CompanySeeder` seeds the 30 companies from Regolamento §3.1.
+The migrations and Eloquent models cover:
+- `games`
+- `players`
+- `holdings`
+- `holding_members`
+- `companies`
+- `company_shares`
+- `company_growth_history`
+- `game_events`
+- `notifications`
+- `transactions`
 
-### Implemented player flows
-- Registration (`/`, `/registration`) with game-code validation and session player binding.
-- Lobby (`/lobby`) creates a game with 6-digit code, shows registered players, starts game (`/lobby/start`) and shows host main screen (`/mainPage`).
-- Player lobby (`/playerLobby`) waits and polls game status, then redirects to dashboard when running.
-- Dashboard (`/dashboard`) shows cash, total shares, top company preview, holding names, news label, ranking position.
-- Market (`/CompaniesDashboard`, `/companies`, company detail pages).
-- Portfolio (`/players/{player_id}`).
-- Holdings list/detail and holding creation/proposal flow.
-- News/notifications feed (`/news`, `/events`) with polling and overlay polling.
-- Ranking (`/ranking`).
-- Operations (`/operations`, `/operations/buying`, `/operations/selling`): buy from system, sell to system, send buy request / sell proposal to player or holding.
+The migration layer includes game-scoped companies and cascade deletion. `CompanySeeder`/`CompaniSeeder` provides the 30-company baseline, and `LobbyController` plus `CompanySeeder::seedForGame()` attempt to clone the market into a game.
 
-### Implemented business behavior (partial)
-- System buy: checks capital and available system shares, moves cash/shares, logs `game_events` and `transactions`.
-- System sell: checks owned shares, moves cash/shares back to system, logs event/transaction.
-- Buy from player/holding: creates `BUY_REQUEST` notification (no immediate transfer).
-- Sell proposal: creates `SELL_PROPOSAL` notification.
-- Accept/deny trade: validates pending status and authorization, transfers cash/shares atomically, creates transaction and outcome notification.
-- Holding partnership: proposal notifications, accept/deny, holding creation after acceptance (in holding partnership controllers).
+### Player flows
 
-### Realtime today
-- Polling only (no WebSocket/Reverb/broadcasting configured):
-  - Lobby status polled every ~2s.
-  - Player lobby polled every ~1.5s.
-  - News feed polled every ~1s.
-  - Notification overlay polled every ~2s.
+The application implements most of the first MVP screens:
+- Registration and game-code validation
+- Lobby display/status polling and start/end actions
+- Player lobby
+- Player dashboard
+- Company market and company detail
+- Player portfolio
+- Holdings list/detail
+- Holding creation/proposal workflows
+- News and notification feeds
+- Player ranking and final ranking
+- System buy/sell
+- Private buy requests and sell proposals
+- Basic transaction recording
 
----
+### Transactions and notifications
 
-## 2. Main gaps vs specs
+System trades update capital and share quantities and can create transaction/game-event records. Private trades create notifications; acceptance/denial paths can transfer cash and shares and create a transaction.
 
-## A. Critical foundations (missing / unsafe)
+Holding partnerships create notifications and, after positive responses, create holdings and pivot membership rows. The news and notification UI includes filtering and polling.
 
-1. **No real auth/authorization model.**
-   - Player identity is taken from session and also accepted from `X-Player-Id` header / query param in controllers.
-   - No middleware for authenticated player, game membership, host/conductor role, or route ownership (`player_id` in URL is not enforced against session player).
+### Realtime behavior
 
-2. **No proper game scoping / lobby lifecycle bug.**
-   - `LobbyController@index` creates a **new Game row every time `/lobby` is opened**.
-   - News/notifications/market data are not consistently scoped to the active game.
-   - This can leak/corrupt data across games and create orphan games.
+The application currently uses polling for:
+- Lobby status
+- Player lobby status
+- News feed
+- Notification overlay
 
-3. **No conductor role/dashboard.**
-   - Specs require host controls (create/start/pause/resume/advance phase, minigame input/result publish, logs, finish game).
-   - Current implementation only has host lobby start + main screen; no admin panel or privileged API.
+There is no WebSocket, Reverb, SSE or broadcast event configuration.
 
-4. **Economic operations are not concurrency-safe.**
-   - Buy/sell perform checks then mutate, but not under row locks / `lockForUpdate`.
-   - No idempotency key / duplicate-request protection (PRD §8.3 requires it).
+## 2. Requirements coverage
 
-5. **No versioned API contract.**
-   - `routes/api.php` is empty. PRD expects versioned `/api/...` endpoints; `openAPI.yaml` is also only a partial contract.
+### Covered by the implementation
 
-## B. Missing game engine (core domain)
+- REQ-F00 lobby and game code
+- REQ-F01 player lobby
+- REQ-F02 player registration and initial capital
+- REQ-F03 dashboard sections
+- REQ-F04 portfolio, market, holding, news and ranking navigation
+- REQ-F05 basic news and notification filtering
+- REQ-F06 holding-versus-player operation UI
+- REQ-F07/REQ-F08 system/private trade UI and basic validations
+- REQ-F09 holding creation form and partnership notifications
+- REQ-F10 trade and holding response handlers
+- REQ-F11 game/news/notification filtering in many current-game paths
+- REQ-F12 game-scoped company rows and seeding
 
-Per PRD and Regolamento, backend should be authoritative. Missing pieces:
+### Missing or materially incomplete
 
-1. **Market price movement rule not implemented.**
-   - Spec: when System sells/buys shares, price changes by `0.2%` per share (`(qty/10)*2`).
-   - Current code never updates `companies.shares_value` and never writes `company_growth_history` on trades.
+The PRD and ruleset require substantially more than the current MVP:
+- Conduttore creation/configuration/start/pause/resume/phase/minigame/end controls
+- A distinct conductor dashboard and diagnostic log view
+- Mobile-first realtime state for phase, market, portfolio, offers and leaderboard
+- Explicit connection and last-sync UI
+- Server-confirmed operation state and stale-price handling
+- Phase-gated actions
+- Server-calculated net worth, NOVA, holding value and net ranking
+- Private-offer lifecycle, cancellation and expiry
+- Owner/controlled-company idea submission and AI validation
+- Minigame catalog, result entry, coefficient/reward/penalty application
+- Market events and structured effects
+- Full transaction and historical reconstruction
+- Rich notification read/unread state and lifecycle
 
-2. **Ownership/control not implemented.**
-   - `companies.owner_type/owner_id` are never recalculated.
-   - No >50% control assignment, no owner change events, no rent recipient logic.
+## 3. Validation status
 
-3. **Turn/phase state machine missing.**
-   - `games.current_phase` exists but there is no transition logic, no phase permissions, no phase-driven effects.
-   - Required phases include TURN_OPEN, RENTS, EVENTS, MARKET, OWNER_MANAGEMENT, MINIGAME, RESULTS, RANKING, TURN_CLOSE.
+The suite was executed from the Docker container with:
 
-4. **Rents missing.**
-   - No periodic rent payout to controlling player/holding.
+`docker compose run --rm --no-deps server php artisan test`
 
-5. **Inactivity penalty missing.**
-   - No penalty application when owner does not perform required management.
+Result:
+- **164 passed**
+- **55 failed**
+- **1057 assertions**
 
-6. **Market events engine missing.**
-   - `game_events` table is used mostly as activity log.
-   - No validated event effects, duration, target company/effect fields, or application to prices/state.
+Most failures are mutation POST routes receiving HTTP 419, preventing lobby, registration, holding, trade, notification and transaction assertions from reaching their intended application logic.
 
-7. **Owner ideas + AI evaluation missing.**
-   - No ideas table/endpoints/UI flow backed by AI scoring.
-   - No JSON schema validation for AI output, no fallback behavior when AI unavailable.
+Additional findings:
+- PostgreSQL rejects a test company's 31-character name in the 30-character `name` column.
+- Lobby and end-game tests can be blocked by the same POST/CSRF failure.
+- One company-dashboard presentation assertion fails.
+- Game seeding/isolation tests cannot complete when lobby start is blocked.
+- The test suite passes more than 160 read and model assertions.
 
-8. **Minigames missing.**
-   - No `minigames` catalog, no `game_minigame_history`, no host result entry flow, no coefficient/reward/penalty application.
+The Docker test environment uses PostgreSQL, while `phpunit.xml` explicitly configures SQLite `:memory:`. This is a database-driver and environment parity risk.
 
-9. **NOVA missing.**
-   - Only `nova_tokens` fields exist; no NOVA market/price/history/valuation/transactions.
+## 4. Critical engine and security gaps
 
-10. **Net worth/ranking incomplete.**
-    - Ranking sums cash + share value only.
-    - Dashboard ranking preview is based on cash only.
-    - No NOVA value, no holding participation valuation, no single authoritative net-worth service.
+### 4.1 Authentication and authorization
 
-11. **Game end/history/reset missing.**
-    - No `players_history`/archive flow.
-    - No finish-game backend that finalizes state and preserves final standings.
+- Player identity is mainly stored in session.
+- Controllers also fall back to player IDs from URLs, headers or query parameters.
+- A URL `player_id` is not consistently verified against the session player.
+- No middleware exists for authenticated player, game member or host/conductor role.
+- Private and holding actions need stronger role, ownership and game-membership enforcement.
+- No production-facing route protection was identified for conductor-only operations.
 
-12. **Private trade robustness missing.**
-    - No offer expiration, no cash/share reservation/locking, no duplicate-offer/idempotency guard.
-    - Sell proposal visibility/rules need tightening to match game rules.
+### 4.2 Lobby and game lifecycle
 
-## C. Realtime / UX-state gaps
+`LobbyController@index` creates a new `Game` and re-seeds 30 companies on every lobby open. It does not reliably reuse an existing lobby.
 
-- No WebSocket/SSE realtime channel; polling only.
-- No connection state UI (online/reconnecting/offline/last sync) required by PRD.
-- No authoritative "server confirmed" operation state model beyond normal request/response.
-- No realtime events like `game.phase_changed`, `market.price_changed`, `portfolio.updated`, `leaderboard.updated`, etc.
+Additional lifecycle problems:
+- Registered-player queries combine game-bound rows with `game_id = null`.
+- No validated phase transition state machine
+- No host-only start/pause/resume/phase controls
+- No turn advancement
+- No persisted final standings/archive
+- No reset or match-history workflow
 
-## D. Schema/model mismatches to address
+### 4.3 Market and ownership
 
-Compared with `db.md`/`database.md`/PRD:
+The ruleset requires a system trade formula of `0.2%` per share, i.e. `(quantity / 10) * 2%`.
 
-- Missing tables: `minigames`, `game_minigame_history` (and reward/penalty config), owner ideas, NOVA-related tables, `players_history`.
-- `companies` are global (no `game_id`), but games/prices/ownership should be game-scoped.
-- `company_shares` uses `player_id` + `holding_id` + `holder_type` instead of a true polymorphic holder (`holder_type`/`holder_id`) and unique constraint does not fully protect holding rows.
-- `game_events` lacks fields needed by PRD (category/target/effect/duration/public state).
-- `notifications` only 3 types; PRD expects richer types and read/unread history (`read_at`) and timestamps/expiry semantics.
-- `holdings.capital` default is `1250000` in migration/model while holdings should start from contributed capital.
-- OpenAPI field naming/shape mismatches exist (`traget_type`, response schema naming, etc.).
+`BuySharesController` and `SellSharesController` do not:
+- Update `companies.shares_value`
+- Write `company_growth_history`
+- Recalculate >50% ownership/control
+- Create owner-change events
+- Apply net company effects
+- Implement row-lock concurrency
+- Implement duplicate-operation protection
 
----
+Private company-to-company/player transfers do not alter market price, as required, but acceptance and reservation logic needs stronger integrity.
 
-## 3. Recommended implementation order
+### 4.4 Rents, inactivity and turn phases
 
-### Phase 0 — Stabilize foundation (first)
-1. Add auth/scoping middleware (`EnsurePlayer`, `EnsureHost`, `EnsureGameMember`) and remove unsafe player-id trust from headers/query for normal gameplay.
-2. Fix lobby/game lifecycle (reuse active lobby game; do not create game on every `/lobby` GET; scope entities by game).
-3. Align schema for game scoping and polymorphic shares/events/notifications; add missing constraints/indexes.
-4. Make all economic mutations atomic (`DB::transaction` + row locks) and add idempotency/duplicate-request protection.
-5. Fix test/runtime parity: Docker image currently lacks SQLite PDO extension while `phpunit.xml` uses SQLite `:memory:` (test run fails in this environment with "could not find driver").
+Missing implementations:
+- Rent distribution during `RENTS`
+- Inactivity penalties during owner management
+- Phase permissions for `TURN_OPEN`, `RENTS`, `EVENTS`, `MARKET`, `OWNER_MANAGEMENT`, `MINIGAME`, `RESULTS`, `RANKING` and `TURN_CLOSE`
+- Deterministic effect aggregation
+- Turn-close and ranking snapshots
 
-### Phase 1 — Economic core
-1. Implement `MarketService`: apply system trade price formula, aggregate net percent effects, update company price, write growth history.
-2. Implement `OwnershipService`: recompute >50% controller after trades, emit owner-changed events/logs.
-3. Implement authoritative net-worth service (cash + shares + NOVA + holding participation) and use it in dashboard/ranking/portfolio.
-4. Harden private offers/notifications (expiry, reservation, permissions, audit/history).
-5. Add end-game finalization + `players_history` archival.
+### 4.5 Net worth and NOVA
 
-### Phase 2 — Game orchestration + conductor panel
-1. Implement `TurnManager/GameEngine` phase state machine and phase permissions.
-2. Add conductor actions/endpoints/UI: start/pause/resume/advance phase/end game, game inspection, logs.
-3. Implement rent distribution and inactivity penalty.
-4. Implement market events application with validated effect schema.
-5. Add first playable end-to-end slice tests (create game, join 9 players, trade, phase advance, ranking, finish).
+Ranking is based on cash plus directly owned share value. It omits:
+- NOVA
+- Holding participation
+- Holding-owned assets
+- Any authoritative net-worth service
 
-### Phase 3 — Advanced game systems
-1. Owner ideas: table + endpoints + AI client + strict JSON validation + score/effect mapping + AI-off fallback.
-2. Minigames: catalog/history, conductor result input, coefficient/reward/penalty engine.
-3. NOVA asset model, pricing/transactions, portfolio/ranking integration.
+NOVA is absent from the implementation: no NOVA market, valuation, supply, transaction or portfolio integration exists.
 
-### Phase 4 — Realtime/API/ops
-1. Add broadcasting (Reverb/WebSocket or SSE fallback) for PRD realtime events.
-2. Expose versioned `/api/v1` endpoints and update OpenAPI to match actual contract.
-3. Add connection/sync status UI, better error payloads, and LAN deployment hardening.
+### 4.6 Minigames and AI
 
----
+Missing:
+- `minigames` catalog
+- `game_minigame_history`
+- Conductor result entry and publication
+- Position coefficient and reward/penalty calculation
+- Owner idea submission and history
+- AI JSON validation
+- Schema-constrained AI fallback behavior
 
-## 4. Existing concrete issues noticed during inspection
+The AI must be optional; all critical calculations must remain deterministic and database-backed. No such engine is present.
 
-- `BuySharesController` / `SellSharesController`: no price movement, no ownership update, no locking/idempotency.
-- `RankingController`: ranking by cash+shares only; dashboard computes ranking by cash only.
-- `DashboardController`: growth preview hardcoded (`+0.0%`), ranking not net worth.
-- `NewsController`: contains mock-event support and queries events globally.
-- `HoldingController::finalizeHoldingCreation` / partnership flow: duplicated/fragile logic; one path trusts request-provided partner data.
-- `NewHoldingController` can create holdings directly (legacy path) which conflicts with "proposal must be accepted by all" rule.
-- `LobbyController`: creates a new game on each lobby page load.
-- Routes include legacy aliases and inconsistent naming; `api.php` empty.
-- Tests cannot run in current container due missing `pdo_sqlite` driver (207 errors, 1 passing test before DB-backed tests).
+## 5. API and realtime gaps
 
----
+`routes/api.php` is empty. The implementation exposes web routes and HTML responses rather than a versioned API contract.
 
-## 5. Suggested immediate next 3 tasks
+The OpenAPI document is partial and older than the full PRD. It does not cover the MVP backend surfaces required for:
+- Phase/turn control
+- Private offers
+- Ideas
+- Minigames
+- NOVA
+- Realtime events
+- Structured error and server-confirmation state
 
-1. **Foundation fix:** game scoping + auth/role middleware + lobby lifecycle fix.
-2. **Market engine:** atomic buy/sell with price formula, growth history, ownership recalculation.
-3. **Conductor controls:** real host panel/actions (pause/resume/advance/end), starting with a working "End Game" action and persisted game status.
+Missing realtime events include:
+- `game.phase_changed`
+- `market.price_changed`
+- `portfolio.updated`
+- `private_offer.created/updated`
+- `company.owner_changed`
+- `rent.paid`
+- `market_event.published`
+- `minigame.started/results_published`
+- `leaderboard.updated`
+- `notification.created`
+- `game.paused/resumed/finished`
+
+## 6. Schema and model findings
+
+The specifications conflict in several places:
+- `specs/database.md` calls the share field `shares_value`; `specs/db.md` calls it `share_price`
+- Cash is named `capital` in the first implementation/schema and `cash` in one consolidation prompt
+- Holdings are named `capital`/`capital_supplied` in older specs and `cash`/`contributed_capital` in `specs/db.md`
+- Nova fields are `nova_tokens` in `database.md` and `nova_balance` in `specs/db.md`
+
+Confirmed missing tables/entities:
+- `private_offers`
+- `minigames`
+- `game_minigame_history`
+- Owner ideas
+- NOVA/asset history
+- `players_history`
+- Conductor logs/diagnostics
+
+`company_shares` is not fully polymorphic across all code paths: it retains `player_id` and `holding_id` columns in addition to holder classification.
+
+`game_events` lacks structured:
+- category
+- narrative/target
+- price/effect fields
+- duration
+- public state
+
+`notifications` lacks a complete:
+- read/unread state
+- expiry
+- richer type set
+- server confirmation lifecycle
+
+Economic mutations use `DB::transaction()` in several paths, but the relevant actor, company and share rows are not locked with `lockForUpdate()`. Private offer acceptance, repeated notification response and concurrent trade paths need idempotency protection.
+
+## 7. Concrete code findings
+
+- `LobbyController@index` creates a game on every lobby request and may seed duplicate/orphaned state.
+- `LobbyController@status` mixes game-bound and null-game players.
+- `BuySharesController` and `SellSharesController` do not update price, history or ownership.
+- `BuySharesController` and `SellSharesController` do not lock actors, companies or share rows.
+- `AcceptTradeController` and notification acceptance paths perform ledger-like updates but need stronger authorization and duplicate-response protection.
+- `HoldingController::finalizeHoldingCreation` and `HoldingPartnershipController` contain overlapping holding-finalization logic.
+- `NewHoldingController` exposes a legacy direct-creation path that can bypass proposal/acceptance behavior.
+- `RankingController` values cash and direct shares, not complete net worth.
+- `DashboardController` and `PlayerController` contain hard-coded or incomplete growth/owned-company preview values.
+- `NewsController` includes in-memory mock event support.
+- `NewsController` and notification/status endpoints rely on polling.
+- Web routes contain duplicate legacy aliases and inconsistent naming.
+- `routes/api.php` is empty.
+
+## 8. Docker and test configuration
+
+The Docker image installs PostgreSQL support but not `pdo_sqlite`. The test suite configures SQLite in memory. Docker/compose runs PostgreSQL for the application.
+
+Before the next implementation phase:
+- Decide on PostgreSQL or SQLite for tests and keep that choice consistent
+- Add `pdo_sqlite` if SQLite testing is required
+- Ensure migrations and column lengths work consistently across both environments
+- Configure valid test CSRF handling or explicitly disable CSRF in test mode
+- Re-run the complete suite after test/runtime parity is fixed
+
+## 9. Recommended implementation order
+
+### Phase 0 - Foundation
+
+1. Add player, host and game-membership middleware.
+2. Remove unsafe player-ID trust from headers/query parameters.
+3. Fix lobby reuse and create one active lobby/game instead of one game per GET.
+4. Enforce game scoping for companies, players, holdings, notifications, events and transactions.
+5. Reconcile schema naming and add missing constraints, private offers and history tables.
+6. Fix test database parity and CSRF test setup.
+
+### Phase 1 - Economic core
+
+1. Implement a market service for `0.2%` per share impact and growth-history writes.
+2. Lock actors, companies and share rows in transactions.
+3. Implement duplicate-operation protection.
+4. Recalculate ownership and emit owner-change events.
+5. Implement rent and inactivity penalties.
+6. Implement authoritative net-worth, NOVA and ranking services.
+
+### Phase 2 - Turn and conductor engine
+
+1. Implement phase/turn state transitions and phase permissions.
+2. Add host-only pause/resume/advance/end controls.
+3. Implement rent, event, market, ranking and turn-close phases.
+4. Add minigame catalog/history and conductor result entry.
+5. Add finalization and `players_history` archival.
+
+### Phase 3 - Advanced systems
+
+1. Implement owner ideas and JSON-validated AI scoring.
+2. Implement NOVA balances, valuation and transactions.
+3. Add private-offer reservations, expiry and cancellation.
+4. Add a complete notification lifecycle and read state.
+
+### Phase 4 - API and realtime
+
+1. Implement versioned `/api/v1` endpoints or update a real OpenAPI document.
+2. Add Reverb/WebSocket/SSE updates for game, market, portfolio and leaderboard changes.
+3. Add connection/sync status and server-confirmed operation state.
+4. Add the conductor diagnostic/dashboard interface and game log.
