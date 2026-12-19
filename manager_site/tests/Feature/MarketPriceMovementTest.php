@@ -1,7 +1,10 @@
 <?php
 
 use App\Models\Company;
+use App\Models\CompanyGrowthHistory;
 use App\Models\CompanyShare;
+use App\Models\Game;
+use App\Models\GameEvent;
 use App\Models\Player;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 
@@ -32,7 +35,9 @@ test('buying shares from the system raises the price by two percent per ten shar
         ])
         ->assertSessionHas('success');
 
-    expect((float) $company->fresh()->shares_value)->toBe(204.0);
+    expect((float) $company->fresh()->shares_value)->toBe(204.0)
+        ->and(CompanyGrowthHistory::where('company_id', $company->id)->first()->growth_percentage)->toBe(2.0)
+        ->and((float) CompanyGrowthHistory::where('company_id', $company->id)->first()->price_after_growth)->toBe(204.0);
 });
 
 test('selling shares to the system lowers the price by two percent per ten shares', function () {
@@ -56,7 +61,9 @@ test('selling shares to the system lowers the price by two percent per ten share
         ])
         ->assertSessionHas('success');
 
-    expect((float) $company->fresh()->shares_value)->toBe(196.0);
+    expect((float) $company->fresh()->shares_value)->toBe(196.08)
+        ->and(CompanyGrowthHistory::where('company_id', $company->id)->first()->growth_percentage)->toBe(-1.96)
+        ->and((float) CompanyGrowthHistory::where('company_id', $company->id)->first()->price_after_growth)->toBe(196.08);
 });
 
 test('price does not change when the calculated movement is less than one euro', function () {
@@ -74,4 +81,84 @@ test('price does not change when the calculated movement is less than one euro',
         ->assertSessionHas('success');
 
     expect((float) $company->fresh()->shares_value)->toBe(100.0);
+    expect(CompanyGrowthHistory::where('company_id', $company->id)->exists())->toBeFalse();
+});
+
+test('market event movements below one euro do not change price or create history', function () {
+    $game = Game::create([
+        'name' => 'Small Market Event Game',
+        'status' => 'RUNNING',
+        'code' => 135793,
+        'current_turn' => 4,
+    ]);
+    $company = $game->companies()->where('ticker', 'PFE')->firstOrFail();
+    $startingPrice = (float) $company->shares_value;
+
+    GameEvent::create([
+        'game_id' => $game->id,
+        'turn_number' => 4,
+        'category' => 'market_event',
+        'target_company' => $company->ticker,
+        'price_effect_percentage' => 0.1,
+        'title' => 'Small market rise',
+        'body' => 'The movement is under one euro.',
+    ]);
+
+    expect((float) $company->fresh()->shares_value)->toBe($startingPrice)
+        ->and(CompanyGrowthHistory::where('company_id', $company->id)->exists())->toBeFalse();
+});
+
+test('market game events update company price and record growth history', function () {
+    $game = Game::create([
+        'name' => 'Market Event Game',
+        'status' => 'RUNNING',
+        'code' => 135791,
+        'current_turn' => 3,
+    ]);
+    $company = $game->companies()->where('ticker', 'AAPL')->firstOrFail();
+    $startingPrice = (float) $company->shares_value;
+
+    GameEvent::create([
+        'game_id' => $game->id,
+        'turn_number' => 3,
+        'category' => 'market_event',
+        'target_company' => $company->ticker,
+        'price_effect_percentage' => 5,
+        'title' => 'Market rise',
+        'body' => 'A market event raises the company price.',
+    ]);
+
+    $history = CompanyGrowthHistory::where('company_id', $company->id)->firstOrFail();
+    expect((float) $company->fresh()->shares_value)->toBe(round($startingPrice * 1.05, 2))
+        ->and($history->turn_number)->toBe(3)
+        ->and($history->growth_percentage)->toBe(5.0)
+        ->and((float) $history->price_after_growth)->toBe(round($startingPrice * 1.05, 2));
+});
+
+test('multiple price movements in one turn each get a growth history entry', function () {
+    $this->withoutMiddleware(PreventRequestForgery::class);
+
+    $game = Game::create([
+        'name' => 'Repeated Market Game',
+        'status' => 'RUNNING',
+        'code' => 135792,
+        'current_turn' => 1,
+    ]);
+    $player = Player::create([
+        'game_id' => $game->id,
+        'name' => 'Buyer',
+        'capital' => 100000,
+    ]);
+    $company = $game->companies()->where('ticker', 'AAPL')->firstOrFail();
+
+    foreach ([1, 2] as $quantity) {
+        $this->withSession(['player_id' => $player->id])
+            ->post('/operations/buying', [
+                'company_id' => $company->id,
+                'quantity' => $quantity,
+                'target_type' => 'SYSTEM',
+            ]);
+    }
+
+    expect(CompanyGrowthHistory::where('company_id', $company->id)->where('turn_number', 1)->count())->toBe(2);
 });

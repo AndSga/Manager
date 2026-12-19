@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\MarketPriceService;
 use Database\Factories\GameEventFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -48,6 +49,9 @@ class GameEvent extends Model
         'turn_number',
         'title',
         'body',
+        'category',
+        'target_company',
+        'price_effect_percentage',
     ];
 
     /**
@@ -69,7 +73,15 @@ class GameEvent extends Model
         return [
             'game_id' => 'integer',
             'turn_number' => 'integer',
+            'price_effect_percentage' => 'float',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::created(function (GameEvent $event): void {
+            app(MarketPriceService::class)->applyGameEvent($event);
+        });
     }
 
     /**

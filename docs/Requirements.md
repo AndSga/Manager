@@ -210,3 +210,5 @@ Implementare anche il meccanismo con cui ad ogni avvio di partita, la tabella "c
   
 - Le notifiche le possono ricevere solo i receiver, non i sender.
   - migliorare la grafica
+
+- Il sistema deve bloccare il giocatore se vuole inviare richieste 

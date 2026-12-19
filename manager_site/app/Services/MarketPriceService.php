@@ -3,6 +3,11 @@
 namespace App\Services;
 
 use App\Models\Company;
+use App\Models\CompanyGrowthHistory;
+use App\Models\Game;
+use App\Models\GameEvent;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 class MarketPriceService
@@ -10,25 +15,80 @@ class MarketPriceService
     /**
      * Apply the price impact of a trade between the System and a player or Holding.
      */
-    public function applySystemTrade(Company $company, int $quantity, bool $systemIsSeller): bool
+    public function applySystemTrade(Company $company, int $quantity, bool $systemIsSeller, ?int $turnNumber = null): bool
     {
         if ($quantity <= 0) {
             throw new InvalidArgumentException('Trade quantity must be greater than zero.');
         }
 
-        $currentPrice = (float) $company->shares_value;
-        $changePercentage = ($quantity / 10) * 2;
-        $priceMovement = $currentPrice * ($changePercentage / 100);
+        $changeFactor = 1 + (($quantity / 10) * 2 / 100);
+        $multiplier = $systemIsSeller ? $changeFactor : 1 / $changeFactor;
 
-        if ($priceMovement < 1) {
+        return $this->updatePrice($company, $multiplier, $turnNumber);
+    }
+
+    /**
+     * Apply a percentage price effect from a market game event.
+     */
+    public function applyGameEvent(GameEvent $event): bool
+    {
+        if ($event->category !== 'market_event' || (float) $event->price_effect_percentage === 0.0) {
             return false;
         }
 
-        $direction = $systemIsSeller ? 1 : -1;
-        $updatedPrice = max(0, round($currentPrice + ($direction * $priceMovement), 2));
+        if ($event->target_company === null || $event->game_id === null) {
+            throw new InvalidArgumentException('Market price events require a game and target company.');
+        }
 
-        $company->update(['shares_value' => $updatedPrice]);
+        $company = Company::query()
+            ->where('game_id', $event->game_id)
+            ->where(function ($query) use ($event) {
+                $query->where('ticker', $event->target_company)
+                    ->orWhere('name', $event->target_company);
+            })
+            ->first();
 
-        return true;
+        if (! $company instanceof Company) {
+            throw (new ModelNotFoundException)->setModel(Company::class, [$event->target_company]);
+        }
+
+        $multiplier = 1 + ((float) $event->price_effect_percentage / 100);
+        if ($multiplier < 0) {
+            throw new InvalidArgumentException('Market event price effects cannot reduce price below zero.');
+        }
+
+        return $this->updatePrice(
+            $company,
+            $multiplier,
+            (int) $event->turn_number,
+        );
+    }
+
+    private function updatePrice(Company $company, float $multiplier, ?int $turnNumber): bool
+    {
+        return DB::transaction(function () use ($company, $multiplier, $turnNumber): bool {
+            $lockedCompany = Company::query()->lockForUpdate()->findOrFail($company->id);
+            $currentPrice = (float) $lockedCompany->shares_value;
+            $updatedPrice = $currentPrice * $multiplier;
+            if (abs($updatedPrice - $currentPrice) < 1) {
+                return false;
+            }
+
+            $updatedPrice = round($updatedPrice, 2);
+            $lockedCompany->update(['shares_value' => $updatedPrice]);
+
+            $turnNumber ??= $lockedCompany->game_id
+                ? Game::query()->whereKey($lockedCompany->game_id)->value('current_turn')
+                : 1;
+
+            CompanyGrowthHistory::create([
+                'company_id' => $lockedCompany->id,
+                'growth_percentage' => (($updatedPrice - $currentPrice) / $currentPrice) * 100,
+                'price_after_growth' => $updatedPrice,
+                'turn_number' => (int) $turnNumber,
+            ]);
+
+            return true;
+        });
     }
 }

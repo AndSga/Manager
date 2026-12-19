@@ -170,9 +170,9 @@ Additional lifecycle problems:
 
 The ruleset requires a system trade formula of `0.2%` per share, i.e. `(quantity / 10) * 2%`.
 
-`BuySharesController` and `SellSharesController` do not:
-- Update `companies.shares_value`
-- Write `company_growth_history`
+System trades now update `companies.shares_value` using the ruleset's per-share rate, and qualifying movements create `company_growth_history` records. Player sells use the inverse multiplier so price declines proportionally. Market events with a target and percentage effect also update price and history. Movements under €1 are ignored.
+
+Still missing:
 - Recalculate >50% ownership/control
 - Create owner-change events
 - Apply net company effects
@@ -277,7 +277,7 @@ Economic mutations use `DB::transaction()` in several paths, but the relevant ac
 
 - `LobbyController@index` creates a game on every lobby request and may seed duplicate/orphaned state.
 - `LobbyController@status` mixes game-bound and null-game players.
-- `BuySharesController` and `SellSharesController` do not update price, history or ownership.
+- System buy/sell paths update price and growth history; ownership recalculation remains missing.
 - `BuySharesController` and `SellSharesController` do not lock actors, companies or share rows.
 - `AcceptTradeController` and notification acceptance paths perform ledger-like updates but need stronger authorization and duplicate-response protection.
 - `HoldingController::finalizeHoldingCreation` and `HoldingPartnershipController` contain overlapping holding-finalization logic.
@@ -313,12 +313,11 @@ Before the next implementation phase:
 
 ### Phase 1 - Economic core
 
-1. Implement a market service for `0.2%` per share impact and growth-history writes.
-2. Lock actors, companies and share rows in transactions.
-3. Implement duplicate-operation protection.
-4. Recalculate ownership and emit owner-change events.
-5. Implement rent and inactivity penalties.
-6. Implement authoritative net-worth, NOVA and ranking services.
+1. Lock actors, companies and share rows in transactions.
+2. Implement duplicate-operation protection.
+3. Recalculate ownership and emit owner-change events.
+4. Implement rent and inactivity penalties.
+5. Implement authoritative net-worth, NOVA and ranking services.
 
 ### Phase 2 - Turn and conductor engine
 
