@@ -79,21 +79,27 @@ class PlayerController extends Controller
                     $sq->where('seller_type', $playerMorph)
                         ->where('seller_id', $player->id);
                 });
-            })->with('company')->latest()->take(10)->get();
+            })->with('asset')->latest()->take(10)->get();
 
             foreach ($recentTx as $tx) {
                 $isBuyer = ($tx->buyer_type === $playerMorph && $tx->buyer_id === $player->id);
-                $cName = $tx->company ? $tx->company->name : "Azienda #{$tx->company_id}";
+                if ($tx->is_nova) {
+                    $assetName = 'NOVA';
+                } else {
+                    $assetName = $tx->asset instanceof Company
+                        ? $tx->asset->name
+                        : "Azienda #{$tx->asset_id}";
+                }
                 $actionType = $isBuyer ? 'buy' : 'sell';
                 $actionDesc = $isBuyer
-                    ? "Acquisto {$tx->shares_number} azioni {$cName}"
-                    : "Vendita {$tx->shares_number} azioni {$cName}";
+                    ? "Acquisto {$tx->quantity} ".($tx->is_nova ? 'NOVA' : "azioni {$assetName}")
+                    : "Vendita {$tx->quantity} ".($tx->is_nova ? 'NOVA' : "azioni {$assetName}");
 
                 $movements[] = [
                     'description' => $actionDesc,
                     'type' => $actionType,
                     'amount' => '€'.number_format($tx->total_amount, 0, ',', '.'),
-                    'shares' => $tx->shares_number,
+                    'shares' => $tx->quantity,
                     'date' => $tx->created_at ? $tx->created_at->format('Y-m-d H:i') : date('Y-m-d H:i'),
                 ];
             }

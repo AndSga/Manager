@@ -128,11 +128,12 @@ class SellSharesController extends Controller
 
         // Flow A: Selling directly to SYSTEM (Creates Transaction, no Notification)
         if ($isSystem) {
-            // Price is fixed by the system (actual stored price)
+            // System purchase proceeds use the geometric price curve.
             $pricePerShare = (float) $company->shares_value;
-            $totalProceeds = $quantity * $pricePerShare;
+            $marketPriceService = app(MarketPriceService::class);
+            $totalProceeds = $marketPriceService->calculateSystemSaleTotal($pricePerShare, $quantity);
 
-            DB::transaction(function () use ($sellerActor, $company, $sellerShare, $quantity, $totalProceeds, $pricePerShare, $request, $activePlayer) {
+            DB::transaction(function () use ($sellerActor, $company, $sellerShare, $quantity, $totalProceeds, $marketPriceService, $request, $activePlayer) {
                 // Deduct shares from seller
                 $sellerShare->decrement('quantity', $quantity);
 
@@ -148,7 +149,7 @@ class SellSharesController extends Controller
                         'game_id' => $company->game_id ?? $sellerActor->game_id,
                         'turn_number' => 1,
                         'title' => 'Vendita Azioni al Sistema',
-                        'body' => "{$sellerActor->name} ha venduto {$quantity} azioni di {$company->name} al sistema al prezzo di mercato di €".number_format($pricePerShare, 2, ',', '.').' ciascuna.',
+                        'body' => "{$sellerActor->name} ha venduto {$quantity} azioni di {$company->name} al sistema per un totale di €".number_format($totalProceeds, 2, ',', '.').'.',
                     ]);
                 }
 
@@ -163,14 +164,16 @@ class SellSharesController extends Controller
                             'seller_id' => $sellerActor->id,
                             'buyer_type' => null,
                             'buyer_id' => null,
-                            'company_id' => $company->id,
-                            'shares_price' => $pricePerShare,
-                            'shares_number' => $quantity,
+                            'asset_type' => $company->getMorphClass(),
+                            'asset_id' => $company->id,
+                            'price' => round($totalProceeds / $quantity, 2),
+                            'quantity' => $quantity,
+                            'is_nova' => false,
                         ]);
                     }
                 }
 
-                app(MarketPriceService::class)->applySystemTrade($company, $quantity, systemIsSeller: false);
+                $marketPriceService->applySystemTrade($company, $quantity, systemIsSeller: false);
             });
 
             $redirectUrl = $this->resolveRedirectUrl($request, $activePlayer);

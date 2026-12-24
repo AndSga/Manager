@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -89,6 +90,16 @@ class Company extends Model
         'owner_id' => null,
         'available_system_shares' => 1000,
     ];
+
+    protected static function booted(): void
+    {
+        static::deleting(function (Company $company) {
+            Transaction::query()
+                ->where('asset_type', $company->getMorphClass())
+                ->where('asset_id', $company->id)
+                ->delete();
+        });
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -171,8 +182,8 @@ class Company extends Model
      *
      * @return HasMany<Transaction, $this>
      */
-    public function transactions(): HasMany
+    public function transactions(): MorphMany
     {
-        return $this->hasMany(Transaction::class);
+        return $this->morphMany(Transaction::class, 'asset');
     }
 }

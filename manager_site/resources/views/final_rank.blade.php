@@ -463,9 +463,9 @@
                                     </div>
 
                                     <div class="table-cell cell-capital">
-                                        <span class="cell-label">Capitale</span>
+                                        <span class="cell-label">Capitale totale</span>
                                         <div class="cell-capital-val">
-                                            {{ $playerRank['formatted_capital'] }}
+                                            {{ $playerRank['formatted_total_assets'] }}
                                         </div>
                                     </div>
 
@@ -475,6 +475,16 @@
                                             {{ $playerRank['total_shares'] }} quote
                                         </div>
                                     </div>
+                                    @if(isset($playerRank['breakdown']))
+                                        <div style="margin-top: 1rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 1.5rem;">
+                                            <span>Capitale liquido: €{{ number_format($playerRank['breakdown']['liquid_capital'], 0, ',', '.') }}</span>
+                                            <span>Valore azioni: €{{ number_format($playerRank['breakdown']['shares_value'], 0, ',', '.') }}</span>
+                                            <span>Valore NOVA: €{{ number_format($playerRank['breakdown']['nova_value'], 0, ',', '.') }}</span>
+                                            <span>Capitale holding proporzionale: €{{ number_format($playerRank['breakdown']['holding_capital'], 0, ',', '.') }}</span>
+                                            <span>Azioni holding proporzionali: €{{ number_format($playerRank['breakdown']['holding_shares_value'], 0, ',', '.') }}</span>
+                                            <span>NOVA holding proporzionali: €{{ number_format($playerRank['breakdown']['holding_nova_value'], 0, ',', '.') }}</span>
+                                        </div>
+                                    @endif
                                 </div>
                             </div>
                         @endforeach

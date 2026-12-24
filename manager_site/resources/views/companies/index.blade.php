@@ -254,6 +254,11 @@
             margin-left: 0.4rem;
         }
 
+        .growth-badge.growth-negative {
+            background: rgba(239, 68, 68, 0.15);
+            color: #ef4444;
+        }
+
         .shares-badge {
             font-weight: 500;
             color: var(--text-main);
@@ -361,6 +366,11 @@
                     <tbody>
                         @forelse($companies as $company)
                             <tr class="company-row" onclick="window.location.href='/CompaniesDashboard/{{ $company->id }}'">
+                                @php
+                                    $cumulativeGrowth = (float) ($company->cumulative_growth_percentage ?? 0);
+                                    $growthLabel = ($cumulativeGrowth >= 0 ? '+' : '')
+                                        .number_format($cumulativeGrowth, 1, ',', '.').'%';
+                                @endphp
                                 <td class="col-company">
                                     <span class="company-name">{{ $company->name }}</span>
                                 </td>
@@ -369,7 +379,7 @@
                                 </td>
                                 <td class="price-cell col-price">
                                     €{{ number_format((float) $company->shares_value, 0, ',', '.') }}
-                                    <span class="growth-badge">+0,0%</span>
+                                    <span class="growth-badge {{ $cumulativeGrowth < 0 ? 'growth-negative' : '' }}">{{ $growthLabel }}</span>
                                 </td>
                                 <td class="col-shares">
                                     <span class="shares-badge">{{ number_format($company->available_system_shares, 0, ',', '.') }}</span>

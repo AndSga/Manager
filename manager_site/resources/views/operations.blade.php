@@ -534,6 +534,35 @@
                 </div>
             </div>
 
+            <!-- ================= NOVA MARKET ================= -->
+            <div class="movement-card">
+                <h2 style="margin-bottom: 1rem;">Mercato NOVA</h2>
+                <p style="color: var(--text-muted); margin-bottom: 1rem;">
+                    Prezzo attuale: <strong>€{{ number_format((float) ($nova?->price ?? 20000), 2, ',', '.') }}</strong>
+                    — Disponibili: <strong>{{ (int) ($nova?->available_quantity ?? 0) }}</strong>
+                </p>
+
+                <form action="/nova/buy" method="POST" class="form-section" style="margin-bottom: 1.25rem;">
+                    @csrf
+                    <input type="hidden" name="seller_type" value="SYSTEM">
+                    <div class="form-group">
+                        <label class="form-label" for="nova_buy_quantity">Acquista NOVA dal sistema</label>
+                        <input id="nova_buy_quantity" type="number" name="quantity" min="1" step="1" value="1" class="form-input" required>
+                    </div>
+                    <button type="submit" class="btn-confirm">Acquista NOVA</button>
+                </form>
+
+                <form action="/nova/sell" method="POST" class="form-section">
+                    @csrf
+                    <input type="hidden" name="buyer_type" value="SYSTEM">
+                    <div class="form-group">
+                        <label class="form-label" for="nova_sell_quantity">Vendi NOVA al sistema</label>
+                        <input id="nova_sell_quantity" type="number" name="quantity" min="1" step="1" value="1" class="form-input" required>
+                    </div>
+                    <button type="submit" class="btn-confirm btn-sell">Vendi NOVA</button>
+                </form>
+            </div>
+
             <!-- ================= BUY FORM ================= -->
             <form id="movement-form" action="/operations/buying" method="POST" class="form-section">
                 @csrf

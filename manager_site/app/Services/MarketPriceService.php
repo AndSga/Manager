@@ -21,10 +21,25 @@ class MarketPriceService
             throw new InvalidArgumentException('Trade quantity must be greater than zero.');
         }
 
-        $changeFactor = 1 + (($quantity / 10) * 2 / 100);
-        $multiplier = $systemIsSeller ? $changeFactor : 1 / $changeFactor;
+        $multiplier = $systemIsSeller
+            ? pow(1.002, $quantity)
+            : pow(1.002, -$quantity);
 
         return $this->updatePrice($company, $multiplier, $turnNumber);
+    }
+
+    public function calculateSystemPurchaseTotal(float $price, int $quantity): float
+    {
+        $this->validateTrade($price, $quantity);
+
+        return round($price * (pow(1.002, $quantity) - 1) / 0.002, 2);
+    }
+
+    public function calculateSystemSaleTotal(float $price, int $quantity): float
+    {
+        $this->validateTrade($price, $quantity);
+
+        return round($price * (1 - pow(1.002, -$quantity)) / 0.002, 2);
     }
 
     /**
@@ -61,20 +76,21 @@ class MarketPriceService
             $company,
             $multiplier,
             (int) $event->turn_number,
+            skipSubEuroChanges: true,
         );
     }
 
-    private function updatePrice(Company $company, float $multiplier, ?int $turnNumber): bool
+    private function updatePrice(Company $company, float $multiplier, ?int $turnNumber, bool $skipSubEuroChanges = false): bool
     {
-        return DB::transaction(function () use ($company, $multiplier, $turnNumber): bool {
+        return DB::transaction(function () use ($company, $multiplier, $turnNumber, $skipSubEuroChanges): bool {
             $lockedCompany = Company::query()->lockForUpdate()->findOrFail($company->id);
             $currentPrice = (float) $lockedCompany->shares_value;
             $updatedPrice = $currentPrice * $multiplier;
-            if (abs($updatedPrice - $currentPrice) < 1) {
+            $updatedPrice = round($updatedPrice, 2);
+            if ($skipSubEuroChanges && abs($updatedPrice - $currentPrice) < 1) {
                 return false;
             }
 
-            $updatedPrice = round($updatedPrice, 2);
             $lockedCompany->update(['shares_value' => $updatedPrice]);
 
             $turnNumber ??= $lockedCompany->game_id
@@ -90,5 +106,12 @@ class MarketPriceService
 
             return true;
         });
+    }
+
+    private function validateTrade(float $price, int $quantity): void
+    {
+        if ($price <= 0 || $quantity <= 0) {
+            throw new InvalidArgumentException('Price and trade quantity must be greater than zero.');
+        }
     }
 }

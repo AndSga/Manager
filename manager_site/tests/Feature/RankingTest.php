@@ -127,14 +127,14 @@ test('if data are received correctly send a 200 code', function () {
     // Verifica campi di ogni card: posizione, nome, capitale, totale azioni possedute
     $response->assertSee('Posizione');
     $response->assertSee('Giocatore');
-    $response->assertSee('Capitale');
+    $response->assertSee('Capitale totale');
     $response->assertSee('Azioni Possedute');
 
-    $response->assertSee('€3.000.000');
+    $response->assertSee('€3.005.000');
     $response->assertSee('50 quote');
-    $response->assertSee('€2.000.000');
+    $response->assertSee('€2.002.500');
     $response->assertSee('25 quote');
-    $response->assertSee('€1.000.000');
+    $response->assertSee('€1.001.000');
     $response->assertSee('10 quote');
 
     // Verifica indicatore giocatore attivo
@@ -312,10 +312,10 @@ test('ranking view displays position, name, capital, and total shares owned, but
 
     $response->assertStatus(200);
 
-    // Shown in view: position, name, capital, total shares owned
+    // Shown in view: position, name, total capital, total shares owned
     $response->assertSee('#1');
     $response->assertSee('Mario');
-    $response->assertSee('€1.000.000');
+    $response->assertSee('€1.080.000');
     $response->assertSee('45 quote');
 
     $response->assertSee('#2');
@@ -323,10 +323,10 @@ test('ranking view displays position, name, capital, and total shares owned, but
     $response->assertSee('€1.050.000');
     $response->assertSee('0 quote');
 
-    // Total assets values (1.080.000) must NOT be shown anywhere in the view
-    $response->assertDontSee('€1.080.000');
-    $response->assertDontSee('1.080.000');
-    $response->assertDontSee('1080000');
+    // The partial ranking shows only the total; it must not expand components
+    $response->assertDontSee('Valore azioni');
+    $response->assertDontSee('Valore NOVA');
+    $response->assertDontSee('Holding proporzionali');
 
     // View data array passed to ranking must not contain total_assets field
     $ranking = $response->viewData('ranking');

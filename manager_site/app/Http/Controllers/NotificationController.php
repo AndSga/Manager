@@ -442,7 +442,7 @@ class NotificationController extends Controller
 
             // 7. Record Transaction
             if (Schema::hasTable('transactions')) {
-                $gameId = $notification->game_id ?? $buyer->game_id ?? $seller->game_id ?? $this->currentGameId($request, $player);
+                $gameId = $notification->game_id ?? $buyer->game_id ?? $seller->game_id;
                 if ($gameId) {
                     $pricePerShare = $quantity > 0 ? ($totalCost / $quantity) : (float) ($company->shares_value ?? 0);
                     Transaction::create([
@@ -452,9 +452,11 @@ class NotificationController extends Controller
                         'seller_id' => $seller->id,
                         'buyer_type' => $buyer->getMorphClass(),
                         'buyer_id' => $buyer->id,
-                        'company_id' => (int) $companyId,
-                        'shares_price' => $pricePerShare,
-                        'shares_number' => $quantity,
+                        'asset_type' => $company ? $company->getMorphClass() : (new \App\Models\Company)->getMorphClass(),
+                        'asset_id' => (int) $companyId,
+                        'price' => $pricePerShare,
+                        'quantity' => $quantity,
+                        'is_nova' => false,
                     ]);
                 }
             }

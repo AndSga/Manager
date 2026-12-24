@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Company;
 use App\Models\Holding;
+use App\Models\NovaToken;
 use App\Models\Player;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -69,6 +70,8 @@ class SharesMovementController extends Controller
             $holdingShares[$h->id] = $shares;
         }
 
+        $nova = NovaToken::where('game_id', $gameId)->first();
+
         $prefill = [
             'company_id' => $request->query('company_id') ?? session('prefill.company_id'),
             'quantity' => $request->query('quantity') ?? $request->query('shares') ?? session('prefill.quantity'),
@@ -88,6 +91,7 @@ class SharesMovementController extends Controller
             'playerShares' => $playerShares,
             'holdingShares' => $holdingShares,
             'prefill' => $prefill,
+            'nova' => $nova,
         ], 200, [
             'Content-Type' => 'text/html',
         ]);

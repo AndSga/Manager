@@ -25,6 +25,7 @@ class CompaniesController extends Controller
 
         $companies = Company::query()
             ->forGame($this->currentGameId($request, $player))
+            ->withSum('growthHistories as cumulative_growth_percentage', 'growth_percentage')
             ->orderBy('id')
             ->get();
 

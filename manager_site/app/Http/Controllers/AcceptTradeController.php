@@ -152,9 +152,11 @@ class AcceptTradeController extends Controller
                 'seller_id' => $seller->id,
                 'buyer_type' => $buyer->getMorphClass(),
                 'buyer_id' => $buyer->id,
-                'company_id' => $company->id,
-                'shares_price' => $price,
-                'shares_number' => $quantity,
+                'asset_type' => $company->getMorphClass(),
+                'asset_id' => $company->id,
+                'price' => $price,
+                'quantity' => $quantity,
+                'is_nova' => false,
             ]);
 
             // Log GameEvent

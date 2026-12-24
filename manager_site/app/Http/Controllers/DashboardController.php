@@ -47,9 +47,12 @@ class DashboardController extends Controller
         // 2. Market preview: top company with highest share value and growth percentage
         $topCompany = Company::query()
             ->forGame($this->currentGameId($request, $player))
+            ->withSum('growthHistories as cumulative_growth_percentage', 'growth_percentage')
             ->orderByDesc('shares_value')
             ->first();
-        $formattedGrowth = '+0,0%';
+        $cumulativeGrowth = (float) ($topCompany?->cumulative_growth_percentage ?? 0);
+        $formattedGrowth = ($cumulativeGrowth >= 0 ? '+' : '')
+            .number_format($cumulativeGrowth, 1, ',', '.').'%';
 
         $marketPreview = [
             'top_company' => $topCompany,

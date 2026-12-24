@@ -56,9 +56,10 @@ test('transactions record can be created and persisted based on Table 10 in data
         'seller_id' => $seller->id,
         'buyer_type' => 'PLAYER',
         'buyer_id' => $buyer->id,
-        'company_id' => $company->id,
-        'shares_price' => '175.50',
-        'shares_number' => 10,
+        'asset_id' => $company->id,
+        'is_nova' => false,
+        'price' => '175.50',
+        'quantity' => 10,
     ]);
 
     expect($transaction->game)->toBeInstanceOf(Game::class)
@@ -366,12 +367,13 @@ test('buying shares from system records a transaction in transactions table', fu
 
     $this->assertDatabaseHas('transactions', [
         'game_id' => $game->id,
-        'company_id' => $company->id,
+        'asset_id' => $company->id,
+        'is_nova' => false,
         'buyer_type' => 'PLAYER',
         'buyer_id' => $player->id,
         'seller_id' => null,
-        'shares_number' => 10,
-        'shares_price' => '200.00',
+        'quantity' => 10,
+        'price' => '201.81',
     ]);
 });
 
@@ -416,12 +418,13 @@ test('selling shares to system records a transaction in transactions table', fun
 
     $this->assertDatabaseHas('transactions', [
         'game_id' => $game->id,
-        'company_id' => $company->id,
+        'asset_id' => $company->id,
+        'is_nova' => false,
         'seller_type' => 'PLAYER',
         'seller_id' => $player->id,
         'buyer_id' => null,
-        'shares_number' => 5,
-        'shares_price' => '150.00',
+        'quantity' => 5,
+        'price' => '149.10',
     ]);
 });
 
@@ -482,13 +485,14 @@ test('accepting a BUY_REQUEST notification records a transaction in transactions
 
     $this->assertDatabaseHas('transactions', [
         'game_id' => $game->id,
-        'company_id' => $company->id,
+        'asset_id' => $company->id,
+        'is_nova' => false,
         'seller_type' => 'PLAYER',
         'seller_id' => $seller->id,
         'buyer_type' => 'PLAYER',
         'buyer_id' => $buyer->id,
-        'shares_number' => 10,
-        'shares_price' => '300.00',
+        'quantity' => 10,
+        'price' => '300.00',
     ]);
 });
 
@@ -572,13 +576,14 @@ test('POST /operations/buying with target_type SYSTEM creates transaction instan
 
     $this->assertDatabaseHas('transactions', [
         'game_id' => $game->id,
-        'company_id' => $company->id,
+        'asset_id' => $company->id,
+        'is_nova' => false,
         'seller_type' => null,
         'seller_id' => null,
         'buyer_type' => 'PLAYER',
         'buyer_id' => $player->id,
-        'shares_price' => '100.00',
-        'shares_number' => 10,
+        'price' => '100.91',
+        'quantity' => 10,
     ]);
 
     // No notification should be created
@@ -634,13 +639,14 @@ test('POST /operations/buying as HOLDING with target_type SYSTEM creates transac
 
     $this->assertDatabaseHas('transactions', [
         'game_id' => $game->id,
-        'company_id' => $company->id,
+        'asset_id' => $company->id,
+        'is_nova' => false,
         'seller_type' => null,
         'seller_id' => null,
         'buyer_type' => 'HOLDING',
         'buyer_id' => $holding->id,
-        'shares_price' => '200.00',
-        'shares_number' => 5,
+        'price' => '200.80',
+        'quantity' => 5,
     ]);
 
     expect(Notification::count())->toBe(0);
@@ -817,17 +823,18 @@ test('POST /operations/selling with target_type SYSTEM creates transaction insta
 
     $this->assertDatabaseHas('transactions', [
         'game_id' => $game->id,
-        'company_id' => $company->id,
+        'asset_id' => $company->id,
+        'is_nova' => false,
         'seller_type' => 'PLAYER',
         'seller_id' => $player->id,
         'buyer_type' => null,
         'buyer_id' => null,
-        'shares_price' => '300.00',
-        'shares_number' => 4,
+        'price' => '298.51',
+        'quantity' => 4,
     ]);
 
     expect(Notification::count())->toBe(0);
-    expect((float) $player->fresh()->capital)->toEqual(11200.0);
+    expect((float) $player->fresh()->capital)->toEqual(10000.0 + round(300 * (1 - pow(1.002, -4)) / 0.002, 2));
     expect(CompanyShare::where('player_id', $player->id)->value('quantity'))->toEqual(6);
 });
 
@@ -887,13 +894,14 @@ test('POST /operations/selling as HOLDING with target_type SYSTEM creates transa
 
     $this->assertDatabaseHas('transactions', [
         'game_id' => $game->id,
-        'company_id' => $company->id,
+        'asset_id' => $company->id,
+        'is_nova' => false,
         'seller_type' => 'HOLDING',
         'seller_id' => $holding->id,
         'buyer_type' => null,
         'buyer_id' => null,
-        'shares_price' => '500.00',
-        'shares_number' => 2,
+        'price' => '498.51',
+        'quantity' => 2,
     ]);
 
     expect(Notification::count())->toBe(0);

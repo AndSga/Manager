@@ -23,9 +23,11 @@ use Illuminate\Support\Carbon;
  * @property int|null $seller_id
  * @property string|null $buyer_type
  * @property int|null $buyer_id
- * @property int $company_id
- * @property string $shares_price
- * @property int $shares_number
+ * @property string|null $asset_type
+ * @property int|null $asset_id
+ * @property float|null $price
+ * @property int $quantity
+ * @property bool $is_nova
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  *
@@ -34,7 +36,7 @@ use Illuminate\Support\Carbon;
  *
  * Relationships:
  * @property Game $game
- * @property Company $company
+ * @property Company|NovaToken|null $asset
  * @property Model|null $seller
  * @property Model|null $buyer
  */
@@ -62,9 +64,17 @@ class Transaction extends Model
         'seller_id',
         'buyer_type',
         'buyer_id',
+        'asset_type',
+        'asset_id',
+        'price',
+        'quantity',
+        'is_nova',
         'company_id',
+        'nova_token_id',
         'shares_price',
         'shares_number',
+        'nova_price',
+        'nova_number',
     ];
 
     /**
@@ -74,7 +84,8 @@ class Transaction extends Model
      */
     protected $attributes = [
         'turn_number' => 1,
-        'shares_number' => 1,
+        'quantity' => 1,
+        'is_nova' => false,
     ];
 
     /**
@@ -87,9 +98,10 @@ class Transaction extends Model
         return [
             'game_id' => 'integer',
             'turn_number' => 'integer',
-            'company_id' => 'integer',
-            'shares_price' => 'decimal:2',
-            'shares_number' => 'integer',
+            'asset_id' => 'integer',
+            'price' => 'decimal:2',
+            'quantity' => 'integer',
+            'is_nova' => 'boolean',
         ];
     }
 
@@ -108,9 +120,9 @@ class Transaction extends Model
      *
      * @return BelongsTo<Company, $this>
      */
-    public function company(): BelongsTo
+    public function asset(): MorphTo
     {
-        return $this->belongsTo(Company::class);
+        return $this->morphTo();
     }
 
     /**
@@ -157,12 +169,104 @@ class Transaction extends Model
         }
     }
 
+    public function setAssetTypeAttribute(mixed $value): void
+    {
+        if (is_string($value) && class_exists($value)) {
+            $this->attributes['asset_type'] = (new $value)->getMorphClass();
+        } else {
+            $this->attributes['asset_type'] = $value;
+        }
+    }
+
+    public function setCompanyIdAttribute(mixed $value): void
+    {
+        $this->attributes['asset_type'] = (new Company)->getMorphClass();
+        $this->attributes['asset_id'] = $value;
+        $this->attributes['is_nova'] = false;
+    }
+
+    public function setNovaTokenIdAttribute(mixed $value): void
+    {
+        $this->attributes['asset_type'] = (new NovaToken)->getMorphClass();
+        $this->attributes['asset_id'] = $value;
+        $this->attributes['is_nova'] = true;
+    }
+
+    public function setSharesPriceAttribute(mixed $value): void
+    {
+        $this->attributes['price'] = $value;
+    }
+
+    public function setSharesNumberAttribute(mixed $value): void
+    {
+        $this->attributes['quantity'] = $value;
+    }
+
+    public function setNovaPriceAttribute(mixed $value): void
+    {
+        $this->attributes['price'] = $value;
+    }
+
+    public function setNovaNumberAttribute(mixed $value): void
+    {
+        $this->attributes['quantity'] = $value;
+        $this->attributes['is_nova'] = true;
+    }
+
+    public function getCompanyIdAttribute(): ?int
+    {
+        return ! (bool) ($this->is_nova ?? false) ? $this->asset_id : null;
+    }
+
+    public function getNovaTokenIdAttribute(): ?int
+    {
+        return (bool) ($this->is_nova ?? false) ? $this->asset_id : null;
+    }
+
+    public function getSharesPriceAttribute(): mixed
+    {
+        return $this->price;
+    }
+
+    public function getSharesNumberAttribute(): mixed
+    {
+        return $this->quantity;
+    }
+
+    public function getNovaPriceAttribute(): mixed
+    {
+        return $this->is_nova ? $this->price : null;
+    }
+
+    public function getNovaNumberAttribute(): mixed
+    {
+        return $this->is_nova ? $this->quantity : null;
+    }
+
+    public function getCompanyAttribute(): ?Company
+    {
+        if ($this->is_nova) {
+            return null;
+        }
+
+        return $this->asset instanceof Company ? $this->asset : Company::find($this->asset_id);
+    }
+
+    public function getNovaTokenAttribute(): ?NovaToken
+    {
+        if (! $this->is_nova) {
+            return null;
+        }
+
+        return $this->asset instanceof NovaToken ? $this->asset : NovaToken::find($this->asset_id);
+    }
+
     /**
-     * Total transaction amount (shares_price * shares_number).
+     * Total transaction amount (price * quantity).
      */
     public function getTotalAmountAttribute(): float
     {
-        return (float) $this->shares_price * $this->shares_number;
+        return (float) $this->price * $this->quantity;
     }
 
     /**

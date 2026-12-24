@@ -421,9 +421,9 @@
 
                             <!-- Field 3: Capitale -->
                             <div class="table-cell cell-capital">
-                                <span class="cell-label">Capitale</span>
+                                <span class="cell-label">Capitale totale</span>
                                 <div class="cell-capital-val">
-                                    {{ $playerRank['formatted_capital'] }}
+                                    {{ $playerRank['formatted_total_assets'] }}
                                 </div>
                             </div>
 

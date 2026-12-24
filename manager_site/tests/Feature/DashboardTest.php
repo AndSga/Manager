@@ -2,6 +2,7 @@
 
 use App\Models\Company;
 use App\Models\CompanyShare;
+use App\Models\CompanyGrowthHistory;
 use App\Models\Holding;
 use App\Models\HoldingMember;
 use App\Models\Player;
@@ -54,6 +55,60 @@ test('registered player can access GET /dashboard and receives 200 rendering all
     $response->assertSee('href="/CompaniesDashboard"', false);
     $response->assertSee('href="/news"', false);
     $response->assertSee('href="/ranking"', false);
+});
+
+test('market preview shows the highest-priced company and its cumulative growth', function () {
+    $player = Player::create([
+        'name' => 'MarketPreviewPlayer',
+        'capital' => 1250000,
+    ]);
+
+    $lowerPriceCompany = Company::create([
+        'name' => 'Lower Price Co',
+        'ticker' => 'LOW',
+        'description' => 'Lower share price',
+        'shares_value' => 100,
+        'rent' => 10,
+        'risk' => 10,
+    ]);
+    $highestPriceCompany = Company::create([
+        'name' => 'Highest Price Co',
+        'ticker' => 'HIGH',
+        'description' => 'Highest share price',
+        'shares_value' => 500,
+        'rent' => 10,
+        'risk' => 10,
+    ]);
+
+    CompanyGrowthHistory::create([
+        'company_id' => $highestPriceCompany->id,
+        'growth_percentage' => 4.5,
+        'price_after_growth' => 500,
+        'turn_number' => 1,
+    ]);
+    CompanyGrowthHistory::create([
+        'company_id' => $highestPriceCompany->id,
+        'growth_percentage' => -1.0,
+        'price_after_growth' => 495,
+        'turn_number' => 2,
+    ]);
+    CompanyGrowthHistory::create([
+        'company_id' => $lowerPriceCompany->id,
+        'growth_percentage' => 25,
+        'price_after_growth' => 100,
+        'turn_number' => 1,
+    ]);
+
+    $response = $this->withSession(['player_id' => $player->id])->get('/dashboard');
+
+    $response->assertOk();
+    $response->assertSee('Highest Price Co');
+    $response->assertSee('€500');
+    $response->assertSee('+3,5%');
+    $response->assertDontSee('Lower Price Co');
+
+    expect($response->viewData('marketPreview')['name'])->toBe('Highest Price Co')
+        ->and($response->viewData('marketPreview')['growth_percentage'])->toBe('+3,5%');
 });
 
 test('web route /dashboard is accessible by registered player and returns 200', function () {

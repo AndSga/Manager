@@ -197,6 +197,39 @@ Queste impostazioni saranno valide sia per le vendite sia per gli acquisti.
 Inserire un campo game_id nella tabella "companies". Per ogni nuova partita verranno inserite le 30 aziende con il valore di game_id relativo alla partita in corso. Alla cancellazione della riga di games, verranno cancellate le righe di companies, che avranno lo stesso valore di game_id.
 Implementare anche il meccanismo con cui ad ogni avvio di partita, la tabella "companies" viene popolata con altre righe corrispondenti alle aziende e che abbiano il valore di game_id uguale al valore id della partita appena creata.
 
+## REQ-F13 - NOVA
+
+**Descrizione:** Implementazione tabella per la gestione dei gettoni NOVA.
+
+**Informazioni di visualizzazione:**
+
+La tabella nova_tokens avrà il seed che inizializzarà la tabella con la riga contenente il valore, la quantità di azioni, il rischio e la percentuale di crescità (positiva o negativa).
+La compravendita dei nova si dovrà inserire anche questa nella tabella transazioni.
+La tabella si aggiornerà per ogni acquisto/vendità verso il sistema: diminuire le azioni disponibili; ad ogni variazione di prezzo (seguendo le regole deve modificare il prezzo delle azioni). Anche per i nova vale le regole (quantità/10)*2% per gli acquisti, e (quantità/10)/2% per le vendite entrambe le regole valgono solo per interazioni con il sistema, non valgono per compravendite tra giocatori.
+
+## REQ-F14 - Calcolo classifica
+
+**Descrizione:** La classifica deve essere calcolata sulla base del capitale posseduto: somma tra il capitale liqiudo,il valore di tutte le azioni possedute, il valore dei NOVA posseduti, il capitale e le azioni possedute dalle holding nelle quali si partecipa, in percentuale pari alla partecipazione.
+
+**Informazioni di visualizzazione:**
+
+Il RankingController deve raccogliere i dati sul capitale di ogni giocatore.
+- Il capitale nella tabella players (players.capital)
+- I NOVA nella tabella players (players.nova) per la quantità posseduta, moltiplicata per il prezzo attuale: ultima riga tabella nova_tokens (nova_tokens.price)
+- In caso di partecipazione ad Holding:
+  - capitale della holding
+  - valore azioni possedute
+  - quantità nova token moltiplicata per il valore
+  - tutto deve essere calcolato in base alla percentuale di proprietà della holding: possedimento del 60%, capitale*60%, valore totale azioni *60%, valore totale nova *60%
+Questi dati raccolti devono essere sommati e visualizzati come unico valore "Capitale totale" nella classifica parziale durante il gioco.
+Alla fine del gioco, la classifica finale può espandersi e far visualizzare, per ogni dato estratto, il singolo valore.
+
+## REQ-F15 - Modificamercato NOVA
+
+## REQ-F16 - Aggiungere stato, aggiornamento automatico
+
+## REQ-F17 - Al quit dei giocatori, si deve tornare alla home; avviso di termine buggato
+
 ## TO DO
 
 - Definire che le notifiche create dalla sezione delle operazioni devono essere conservate nel database nella tabella notifications

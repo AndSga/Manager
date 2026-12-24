@@ -112,7 +112,8 @@ class BuySharesController extends Controller
         // 5. Flow A: Purchase directly from SYSTEM (Creates Transaction, no Notification)
         if ($isSystem) {
             $price = (float) $company->shares_value;
-            $totalCost = $quantity * $price;
+            $marketPriceService = app(MarketPriceService::class);
+            $totalCost = $marketPriceService->calculateSystemPurchaseTotal($price, $quantity);
 
             // Check buyer capital
             if ((float) $buyerActor->capital < $totalCost) {
@@ -125,7 +126,7 @@ class BuySharesController extends Controller
             }
 
             // Execute transaction
-            DB::transaction(function () use ($buyerActor, $company, $quantity, $totalCost, $request, $activePlayer) {
+            DB::transaction(function () use ($buyerActor, $company, $quantity, $totalCost, $marketPriceService, $request, $activePlayer) {
                 // Deduct capital
                 $buyerActor->decrement('capital', $totalCost);
 
@@ -153,7 +154,7 @@ class BuySharesController extends Controller
                         'game_id' => $company->game_id ?? $buyerActor->game_id,
                         'turn_number' => 1,
                         'title' => 'Acquisto Azioni dal Sistema',
-                        'body' => "{$buyerActor->name} ha acquistato {$quantity} azioni di {$company->name} dal sistema al prezzo di €".number_format($company->shares_value, 2, ',', '.').'.',
+                        'body' => "{$buyerActor->name} ha acquistato {$quantity} azioni di {$company->name} dal sistema per un totale di €".number_format($totalCost, 2, ',', '.').'.',
                     ]);
                 }
 
@@ -168,14 +169,16 @@ class BuySharesController extends Controller
                             'seller_id' => null,
                             'buyer_type' => $buyerActor->getMorphClass(),
                             'buyer_id' => $buyerActor->id,
-                            'company_id' => $company->id,
-                            'shares_price' => (float) $company->shares_value,
-                            'shares_number' => $quantity,
+                            'asset_type' => $company->getMorphClass(),
+                            'asset_id' => $company->id,
+                            'price' => round($totalCost / $quantity, 2),
+                            'quantity' => $quantity,
+                            'is_nova' => false,
                         ]);
                     }
                 }
 
-                app(MarketPriceService::class)->applySystemTrade($company, $quantity, systemIsSeller: true);
+                $marketPriceService->applySystemTrade($company, $quantity, systemIsSeller: true);
             });
 
             $redirectUrl = $this->resolveRedirectUrl($request, $activePlayer);

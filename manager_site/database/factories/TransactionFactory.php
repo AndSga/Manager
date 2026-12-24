@@ -34,9 +34,11 @@ class TransactionFactory extends Factory
             'seller_id' => Player::factory(),
             'buyer_type' => 'PLAYER',
             'buyer_id' => Player::factory(),
-            'company_id' => Company::factory(),
-            'shares_price' => fake()->randomFloat(2, 10, 500),
-            'shares_number' => fake()->numberBetween(1, 100),
+            'asset_type' => (new Company)->getMorphClass(),
+            'asset_id' => fn (array $attributes) => Company::factory()->create()->id,
+            'price' => fake()->randomFloat(2, 10, 500),
+            'quantity' => fake()->numberBetween(1, 100),
+            'is_nova' => false,
         ];
     }
 

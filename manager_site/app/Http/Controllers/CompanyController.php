@@ -46,7 +46,9 @@ class CompanyController extends Controller
 
         // 4. Prepare data for the cards strictly from database
         // Retrieve last 5 movements from transactions where seller_type is null (sales by system) or buyer_type is null (purchasings by system)
-        $transactions = Transaction::where('company_id', $companyRecord->id)
+        $transactions = Transaction::where('is_nova', false)
+            ->where('asset_type', $companyRecord->getMorphClass())
+            ->where('asset_id', $companyRecord->id)
             ->where(function ($query) {
                 $query->whereNull('seller_type')
                     ->orWhereNull('buyer_type');
@@ -61,13 +63,13 @@ class CompanyController extends Controller
                 $shareMovements[] = [
                     'type' => 'system_sell',
                     'description' => 'Sistema vende quote sul mercato',
-                    'shares' => (int) $tx->shares_number,
+                    'shares' => (int) $tx->quantity,
                 ];
             } elseif (is_null($tx->buyer_type)) {
                 $shareMovements[] = [
                     'type' => 'system_gain',
                     'description' => 'Sistema acquista quote da riscatto',
-                    'shares' => (int) $tx->shares_number,
+                    'shares' => (int) $tx->quantity,
                 ];
             }
         }

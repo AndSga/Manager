@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Game;
 use App\Models\Player;
 use Database\Seeders\CompanySeeder;
+use Database\Seeders\NovaSeeder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,6 +42,7 @@ class LobbyController extends Controller
 
         // 3b. Give the new game its own copy of the 30 market companies.
         CompanySeeder::seedForGame($game);
+        NovaSeeder::seedForGame($game);
 
         // 4. Fetch registered players (associated with this game or pending)
         $players = Player::where('game_id', $game->id)
@@ -81,6 +83,7 @@ class LobbyController extends Controller
 
             // Ensure every game always has its own 30 company rows.
             CompanySeeder::seedForGame($game);
+            NovaSeeder::seedForGame($game);
         }
 
         return redirect('/mainPage', 303);

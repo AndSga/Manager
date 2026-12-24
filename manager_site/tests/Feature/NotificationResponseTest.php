@@ -118,13 +118,14 @@ test('POST /news/accept accepts trade, creates transaction, updates shares and c
     // 1. Transaction must be recorded
     $this->assertDatabaseHas('transactions', [
         'game_id' => $game->id,
-        'company_id' => $company->id,
+        'asset_id' => $company->id,
+        'is_nova' => false,
         'seller_type' => 'PLAYER',
         'seller_id' => $seller->id,
         'buyer_type' => 'PLAYER',
         'buyer_id' => $buyer->id,
-        'shares_price' => '300.00',
-        'shares_number' => 4,
+        'price' => '300.00',
+        'quantity' => 4,
     ]);
 
     // 2. Original notification status updated to ACCEPTED

@@ -21,7 +21,7 @@ function createMarketPriceTestCompany(float $price): Company
     ]);
 }
 
-test('buying shares from the system raises the price by two percent per ten shares', function () {
+test('buying shares from the system applies the geometric price and cost formulas', function () {
     $this->withoutMiddleware(PreventRequestForgery::class);
 
     $player = Player::create(['name' => 'Buyer', 'capital' => 10000]);
@@ -35,12 +35,13 @@ test('buying shares from the system raises the price by two percent per ten shar
         ])
         ->assertSessionHas('success');
 
-    expect((float) $company->fresh()->shares_value)->toBe(204.0)
-        ->and(CompanyGrowthHistory::where('company_id', $company->id)->first()->growth_percentage)->toBe(2.0)
-        ->and((float) CompanyGrowthHistory::where('company_id', $company->id)->first()->price_after_growth)->toBe(204.0);
+    expect((float) $company->fresh()->shares_value)->toBe(204.04)
+        ->and((float) CompanyGrowthHistory::where('company_id', $company->id)->first()->growth_percentage)->toBe(2.02)
+        ->and((float) CompanyGrowthHistory::where('company_id', $company->id)->first()->price_after_growth)->toBe(204.04)
+        ->and((float) $player->fresh()->capital)->toBe(10000.0 - round(200 * (pow(1.002, 10) - 1) / 0.002, 2));
 });
 
-test('selling shares to the system lowers the price by two percent per ten shares', function () {
+test('selling shares to the system applies the geometric price and proceeds formulas', function () {
     $this->withoutMiddleware(PreventRequestForgery::class);
 
     $player = Player::create(['name' => 'Seller', 'capital' => 10000]);
@@ -61,12 +62,13 @@ test('selling shares to the system lowers the price by two percent per ten share
         ])
         ->assertSessionHas('success');
 
-    expect((float) $company->fresh()->shares_value)->toBe(196.08)
-        ->and(CompanyGrowthHistory::where('company_id', $company->id)->first()->growth_percentage)->toBe(-1.96)
-        ->and((float) CompanyGrowthHistory::where('company_id', $company->id)->first()->price_after_growth)->toBe(196.08);
+    expect((float) $company->fresh()->shares_value)->toBe(196.04)
+        ->and((float) CompanyGrowthHistory::where('company_id', $company->id)->first()->growth_percentage)->toBe(-1.98)
+        ->and((float) CompanyGrowthHistory::where('company_id', $company->id)->first()->price_after_growth)->toBe(196.04)
+        ->and((float) $player->fresh()->capital)->toBe(10000.0 + round(200 * (1 - pow(1.002, -10)) / 0.002, 2));
 });
 
-test('price does not change when the calculated movement is less than one euro', function () {
+test('small system trades still apply the rounded price change and record history', function () {
     $this->withoutMiddleware(PreventRequestForgery::class);
 
     $player = Player::create(['name' => 'Small Buyer', 'capital' => 10000]);
@@ -80,8 +82,8 @@ test('price does not change when the calculated movement is less than one euro',
         ])
         ->assertSessionHas('success');
 
-    expect((float) $company->fresh()->shares_value)->toBe(100.0);
-    expect(CompanyGrowthHistory::where('company_id', $company->id)->exists())->toBeFalse();
+    expect((float) $company->fresh()->shares_value)->toBe(100.20);
+    expect(CompanyGrowthHistory::where('company_id', $company->id)->exists())->toBeTrue();
 });
 
 test('market event movements below one euro do not change price or create history', function () {

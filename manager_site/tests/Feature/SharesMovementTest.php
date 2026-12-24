@@ -145,7 +145,7 @@ test('player can buy shares from system via POST /{player_id}/SharesMovement', f
     $response->assertRedirect('/'.$player->id.'/SharesMovement');
 
     $player->refresh();
-    expect((float) $player->capital)->toEqual(100000 - (5 * $sharePrice));
+    expect((float) $player->capital)->toEqual(100000 - round($sharePrice * (pow(1.002, 5) - 1) / 0.002, 2));
 
     $share = CompanyShare::where('player_id', $player->id)->where('company_id', $apple->id)->first();
     expect($share)->not->toBeNull();
@@ -206,7 +206,7 @@ test('player can sell shares to system at actual price via POST /{player_id}/Sha
     $response->assertRedirect('/'.$player->id.'/SharesMovement');
 
     $player->refresh();
-    expect((float) $player->capital)->toEqual(50000 + (4 * $sharePrice));
+    expect((float) $player->capital)->toEqual(50000 + round($sharePrice * (1 - pow(1.002, -4)) / 0.002, 2));
 
     $share = CompanyShare::where('player_id', $player->id)->where('company_id', $apple->id)->first();
     expect($share->quantity)->toEqual(6);
@@ -336,7 +336,7 @@ test('player can buy shares from system via POST /operations/buying with 303 red
     $response->assertStatus(303);
     $response->assertRedirect('/operations');
 
-    expect((float) $player->fresh()->capital)->toBe(500000 - (10 * $sharePrice));
+    expect((float) $player->fresh()->capital)->toBe(500000 - round($sharePrice * (pow(1.002, 10) - 1) / 0.002, 2));
     expect((int) $apple->fresh()->available_system_shares)->toBe($initialSystemShares - 10);
 
     $shares = CompanyShare::where('player_id', $player->id)->where('company_id', $apple->id)->first();
@@ -475,7 +475,7 @@ test('player can sell shares to system at stored price via POST /operations/sell
     $response->assertStatus(303);
     $response->assertRedirect('/operations');
 
-    expect((float) $player->fresh()->capital)->toBe(10000 + (4 * $sharePrice));
+    expect((float) $player->fresh()->capital)->toBe(10000 + round($sharePrice * (1 - pow(1.002, -4)) / 0.002, 2));
     expect((int) $apple->fresh()->available_system_shares)->toBe($initialSystemShares + 4);
     expect(CompanyShare::where('player_id', $player->id)->where('company_id', $apple->id)->first()->quantity)->toBe(6);
 });

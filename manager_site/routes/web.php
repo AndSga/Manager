@@ -12,6 +12,7 @@ use App\Http\Controllers\HoldingsController;
 use App\Http\Controllers\LobbyController;
 use App\Http\Controllers\NewHoldingController;
 use App\Http\Controllers\NewsController;
+use App\Http\Controllers\NovaMarketController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PlayerController;
 use App\Http\Controllers\PlayerLobbyController;
@@ -82,6 +83,10 @@ Route::get('/finalRank', [RankingController::class, 'finalRank'])->name('finalRa
 Route::get('/operations', [SharesMovementController::class, 'create'])->name('operations');
 Route::post('/operations/buying', [BuySharesController::class, 'buy'])->name('operations.buying');
 Route::post('/operations/selling', [SellSharesController::class, 'sell'])->name('operations.selling');
+Route::post('/nova/buy', [NovaMarketController::class, 'buy'])->name('nova.buy');
+Route::post('/nova/sell', [NovaMarketController::class, 'sell'])->name('nova.sell');
+Route::post('/operations/nova/buying', [NovaMarketController::class, 'buy'])->name('operations.nova.buying');
+Route::post('/operations/nova/selling', [NovaMarketController::class, 'sell'])->name('operations.nova.selling');
 
 Route::get('/SharesMovement', [SharesMovementController::class, 'create'])->name('shares.movement');
 Route::get('/SharesMovement/{player_id}', [SharesMovementController::class, 'create']);

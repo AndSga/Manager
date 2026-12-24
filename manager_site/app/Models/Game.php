@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\GameFactory;
 use Database\Seeders\CompanySeeder;
+use Database\Seeders\NovaSeeder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -67,6 +68,7 @@ class Game extends Model
     {
         static::created(function (Game $game) {
             CompanySeeder::seedForGame($game);
+            NovaSeeder::seedForGame($game);
         });
     }
 
@@ -118,5 +120,10 @@ class Game extends Model
     public function transactions(): HasMany
     {
         return $this->hasMany(Transaction::class);
+    }
+
+    public function novaToken(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(NovaToken::class);
     }
 }

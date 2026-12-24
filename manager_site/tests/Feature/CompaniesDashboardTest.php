@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Company;
+use App\Models\CompanyGrowthHistory;
 use App\Models\Player;
 use Database\Seeders\CompaniSeeder;
 
@@ -110,6 +111,41 @@ test('share price updates dynamically based on growth percentage', function () {
     $response->assertSee('Test Tech');
     $response->assertSee('TEST');
     $response->assertSee('€1.100');
+});
+
+test('companies dashboard displays the sum of all recorded growth changes', function () {
+    $company = Company::create([
+        'name' => 'Growth Corp',
+        'ticker' => 'GROW',
+        'description' => 'Growth test company',
+        'shares_value' => 105,
+        'rent' => 5000,
+        'risk' => 20,
+    ]);
+
+    CompanyGrowthHistory::create([
+        'company_id' => $company->id,
+        'growth_percentage' => 5.25,
+        'price_after_growth' => 105,
+        'turn_number' => 1,
+    ]);
+    CompanyGrowthHistory::create([
+        'company_id' => $company->id,
+        'growth_percentage' => -2.10,
+        'price_after_growth' => 102.80,
+        'turn_number' => 2,
+    ]);
+
+    $player = Player::create([
+        'name' => 'GrowthTester',
+        'capital' => 1250000,
+    ]);
+
+    $response = $this->withSession(['player_id' => $player->id])
+        ->get('/CompaniesDashboard');
+
+    $response->assertOk();
+    $response->assertSee('+3,2%');
 });
 
 test('companies table displays company name and ticker on only one line with adjusted column dimensions', function () {
